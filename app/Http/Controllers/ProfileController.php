@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
 {
     // Get the logged-in student's profile
-    public function show(Request $request)
+    public function show(Request $request): JsonResponse
     {
         return response()->json([
             'success' => true,
@@ -17,7 +18,7 @@ class ProfileController extends Controller
     }
 
     // Update the logged-in student's profile
-    public function update(Request $request)
+    public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'full_name' => 'sometimes|required|string|max:255',
