@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-
 use App\Models\PracticalWork;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
     // Create a new project
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'course_id' => 'nullable|integer|exists:university_courses,course_id',
@@ -32,7 +32,7 @@ class ProjectController extends Controller
     }
 
     // Get all projects belonging to the logged-in student
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $projects = PracticalWork::where(
             'user_id',
@@ -47,7 +47,7 @@ class ProjectController extends Controller
     }
 
     // Get one project
-    public function show(Request $request, $id)
+    public function show(Request $request, int $id): JsonResponse
     {
         $project = PracticalWork::where(
             'user_id',
@@ -62,7 +62,7 @@ class ProjectController extends Controller
     }
 
     // Update a project
-    public function update(Request $request, $id)
+    public function update(Request $request, int $id): JsonResponse
     {
         $project = PracticalWork::where(
             'user_id',
@@ -94,7 +94,7 @@ class ProjectController extends Controller
     }
 
     // Delete a project
-    public function destroy(Request $request, $id)
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $project = PracticalWork::where(
             'user_id',
