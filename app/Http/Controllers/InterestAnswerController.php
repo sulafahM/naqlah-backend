@@ -35,6 +35,7 @@ class InterestAnswerController extends Controller
 
     public function save(Request $request): JsonResponse
     {
+        /** @var array{answers: list<array{question_id: int, type: string, rating?: int|null}>} $data */
         $data = $request->validate([
             'answers' => 'required|array|list|min:1|max:200',
             'answers.*' => 'required|array:question_id,type,rating',

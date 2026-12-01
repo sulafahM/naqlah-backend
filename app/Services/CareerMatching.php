@@ -14,6 +14,10 @@ class CareerMatching
             ->orderByDesc('selection_id')->value('path_id');
     }
 
+    /**
+     * @param  Collection<int, \stdClass>  $paths
+     * @return array{ranking_basis: ?string, confirmed_skill_count: int, careers: Collection<int, covariant array<string, mixed>>}
+     */
     public function evaluate(int $userId, Collection $paths): array
     {
         $confirmed = DB::table('student_skills')->where('user_id', $userId)

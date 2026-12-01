@@ -69,9 +69,9 @@ class CareerController extends Controller
         return response()->json(['selected_path_id' => $path->path_id]);
     }
 
-    private function path(string $pathId): object
+    private function path(string $pathId): \stdClass
     {
-        abort_unless(filter_var($pathId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]), 404);
+        abort_unless(filter_var($pathId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false, 404);
 
         return DB::table('career_paths')->where('path_id', $pathId)->first() ?? abort(404, 'Career pathway not found.');
     }
