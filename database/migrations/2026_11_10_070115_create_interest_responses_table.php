@@ -28,7 +28,7 @@ return new class extends Migration
                 DB::statement("
                     CREATE TRIGGER interest_responses_rating_check_$name
                     BEFORE $event ON interest_responses
-                    WHEN NEW.rating IS NOT NULL AND NEW.rating NOT BETWEEN 1 AND 5
+                    WHEN NEW.rating IS NOT NULL AND (typeof(NEW.rating) != 'integer' OR NEW.rating NOT BETWEEN 1 AND 5)
                     BEGIN
                         SELECT RAISE(ABORT, 'Rating must be between 1 and 5');
                     END

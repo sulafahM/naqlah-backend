@@ -1,0 +1,344 @@
+{
+    "info": {
+        "name": "Naqlah Sprint 2 Matching",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://127.0.0.1:8000"
+        },
+        {
+            "key": "token",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "01 | Create a fresh demo student",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/register",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"full_name\": \"Matching Demo\",\n  \"email\": \"matching-{{$guid}}@example.com\",\n  \"password\": \"DemoOnly123!\",\n  \"password_confirmation\": \"DemoOnly123!\"\n}"
+                },
+                "auth": {
+                    "type": "noauth"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Registered', () => pm.response.to.have.status(201));",
+                            "pm.collectionVariables.set('token', pm.response.json().token);"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "02 | Resolve seeded pathway IDs",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/career-paths"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Synthetic paths are available', () => {",
+                            "  pm.response.to.have.status(200);",
+                            "  const careers = pm.response.json().careers;",
+                            "  pm.collectionVariables.set('web_path', careers.find(p => p.name === 'Demo Web').path_id);",
+                            "  pm.collectionVariables.set('data_path', careers.find(p => p.name === 'Demo Data').path_id);",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "03 | Resolve question IDs",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/interest-questions"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Seeded questions are available', () => {",
+                            "  pm.response.to.have.status(200);",
+                            "  const questions = pm.response.json().questions;",
+                            "  const web = questions.filter(q => q.path_id == pm.collectionVariables.get('web_path'));",
+                            "  const data = questions.filter(q => q.path_id == pm.collectionVariables.get('data_path'));",
+                            "  pm.collectionVariables.set('web_question', web[0].question_id);",
+                            "  pm.collectionVariables.set('web_question_2', web[1].question_id);",
+                            "  pm.collectionVariables.set('data_question', data[0].question_id);",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "04 | No confirmed skills or answers",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/career-matches"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Foundational and unscored', () => {",
+                            "  pm.response.to.have.status(200);",
+                            "  const result = pm.response.json();",
+                            "  pm.expect(result.ranking_basis).to.equal(null);",
+                            "  const web = result.careers.find(p => p.path_id == pm.collectionVariables.get('web_path'));",
+                            "  pm.expect(web.skill_match).to.equal(null);",
+                            "  pm.expect(web.interest_match).to.equal(null);",
+                            "  pm.expect(web.gap.state).to.equal('foundational');",
+                            "  pm.expect(web.gap).to.not.have.property('missing');",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "05 | Save ratings and do-not-understand",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/interest-answers",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"answers\": [\n    {\n      \"question_id\": {{web_question}},\n      \"type\": \"rating\",\n      \"rating\": 3\n    },\n    {\n      \"question_id\": {{web_question_2}},\n      \"type\": \"do_not_understand\"\n    },\n    {\n      \"question_id\": {{data_question}},\n      \"type\": \"rating\",\n      \"rating\": 5\n    }\n  ]\n}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Saved non-rating distinctly', () => {",
+                            "  pm.response.to.have.status(200);",
+                            "  const answer = pm.response.json().answers.find(a => a.type === 'do_not_understand');",
+                            "  pm.expect(answer.rating).to.equal(null);",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "06 | Interest ranking",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/career-matches"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Data 100 then Web 50, using ratings only', () => {",
+                            "  pm.response.to.have.status(200);",
+                            "  const result = pm.response.json();",
+                            "  pm.expect(result.ranking_basis).to.equal('interest_match');",
+                            "  pm.expect(result.careers[0].path_id).to.equal(Number(pm.collectionVariables.get('data_path')));",
+                            "  pm.expect(result.careers[0].interest_match).to.equal(100);",
+                            "  pm.expect(result.careers[1].interest_match).to.equal(50);",
+                            "  pm.expect(result.careers[1].valid_interest_answers).to.equal(1);",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "07 | Direct selection",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/career-selection",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"path_id\": {{web_path}}\n}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Selected Web', () => {",
+                            "  pm.response.to.have.status(200);",
+                            "  pm.expect(pm.response.json().selected_path_id).to.equal(Number(pm.collectionVariables.get('web_path')));",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "08 | Read saved selection",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/career-selection"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Web still selected', () => {",
+                            "  pm.response.to.have.status(200);",
+                            "  pm.expect(pm.response.json().selected_path_id).to.equal(Number(pm.collectionVariables.get('web_path')));",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "09 | Unknown pathway",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/career-paths/9223372036854775807"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('404 for unknown pathway', () => pm.response.to.have.status(404));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "10 | Invalid rating",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/interest-answers",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"answers\": [\n    {\n      \"question_id\": {{web_question}},\n      \"type\": \"rating\",\n      \"rating\": 6\n    }\n  ]\n}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('Invalid rating rejected', () => pm.response.to.have.status(422));"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

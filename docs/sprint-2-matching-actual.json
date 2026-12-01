@@ -1,0 +1,543 @@
+{
+    "no_evidence": {
+        "status": 200,
+        "body": {
+            "ranking_basis": null,
+            "confirmed_skill_count": 0,
+            "careers": [
+                {
+                    "path_id": 1,
+                    "name": "Demo Web",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": [
+                            {
+                                "skill_id": 1,
+                                "skill_name": "demo_html",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 2,
+                                "skill_name": "demo_css",
+                                "is_foundational": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 2,
+                    "name": "Demo Data",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": [
+                            {
+                                "skill_id": 4,
+                                "skill_name": "demo_sql",
+                                "is_foundational": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 3,
+                    "name": "Demo Systems",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": []
+                    }
+                }
+            ],
+            "selected_path_id": null
+        }
+    },
+    "no_valid_answers_saved": {
+        "status": 200,
+        "body": {
+            "answers": [
+                {
+                    "question_id": 2,
+                    "path_id": 1,
+                    "type": "do_not_understand",
+                    "rating": null
+                }
+            ]
+        }
+    },
+    "no_valid_answers_scores": {
+        "status": 200,
+        "body": {
+            "ranking_basis": null,
+            "confirmed_skill_count": 0,
+            "careers": [
+                {
+                    "path_id": 1,
+                    "name": "Demo Web",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": [
+                            {
+                                "skill_id": 1,
+                                "skill_name": "demo_html",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 2,
+                                "skill_name": "demo_css",
+                                "is_foundational": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 2,
+                    "name": "Demo Data",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": [
+                            {
+                                "skill_id": 4,
+                                "skill_name": "demo_sql",
+                                "is_foundational": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 3,
+                    "name": "Demo Systems",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": []
+                    }
+                }
+            ],
+            "selected_path_id": null
+        }
+    },
+    "saved_ratings": {
+        "status": 200,
+        "body": {
+            "answers": [
+                {
+                    "question_id": 1,
+                    "path_id": 1,
+                    "type": "rating",
+                    "rating": 3
+                },
+                {
+                    "question_id": 2,
+                    "path_id": 1,
+                    "type": "do_not_understand",
+                    "rating": null
+                },
+                {
+                    "question_id": 3,
+                    "path_id": 2,
+                    "type": "rating",
+                    "rating": 5
+                }
+            ]
+        }
+    },
+    "interest_ranking": {
+        "status": 200,
+        "body": {
+            "ranking_basis": "interest_match",
+            "confirmed_skill_count": 0,
+            "careers": [
+                {
+                    "path_id": 2,
+                    "name": "Demo Data",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": 100,
+                    "valid_interest_answers": 1,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": [
+                            {
+                                "skill_id": 4,
+                                "skill_name": "demo_sql",
+                                "is_foundational": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 1,
+                    "name": "Demo Web",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": 50,
+                    "valid_interest_answers": 1,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": [
+                            {
+                                "skill_id": 1,
+                                "skill_name": "demo_html",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 2,
+                                "skill_name": "demo_css",
+                                "is_foundational": true
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 3,
+                    "name": "Demo Systems",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "foundational",
+                        "foundational_skills": []
+                    }
+                }
+            ],
+            "selected_path_id": null
+        }
+    },
+    "skill_ranking": {
+        "status": 200,
+        "body": {
+            "ranking_basis": "skill_match",
+            "confirmed_skill_count": 1,
+            "careers": [
+                {
+                    "path_id": 1,
+                    "name": "Demo Web",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": 33.33,
+                    "interest_match": 50,
+                    "valid_interest_answers": 1,
+                    "gap": {
+                        "state": "conventional",
+                        "required": [
+                            {
+                                "skill_id": 1,
+                                "skill_name": "demo_html",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 2,
+                                "skill_name": "demo_css",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 3,
+                                "skill_name": "demo_javascript",
+                                "is_foundational": false
+                            }
+                        ],
+                        "matched": [
+                            {
+                                "skill_id": 1,
+                                "skill_name": "demo_html",
+                                "is_foundational": true
+                            }
+                        ],
+                        "missing": [
+                            {
+                                "skill_id": 2,
+                                "skill_name": "demo_css",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 3,
+                                "skill_name": "demo_javascript",
+                                "is_foundational": false
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 2,
+                    "name": "Demo Data",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": 0,
+                    "interest_match": 100,
+                    "valid_interest_answers": 1,
+                    "gap": {
+                        "state": "conventional",
+                        "required": [
+                            {
+                                "skill_id": 4,
+                                "skill_name": "demo_sql",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 5,
+                                "skill_name": "demo_analysis",
+                                "is_foundational": false
+                            }
+                        ],
+                        "matched": [],
+                        "missing": [
+                            {
+                                "skill_id": 4,
+                                "skill_name": "demo_sql",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 5,
+                                "skill_name": "demo_analysis",
+                                "is_foundational": false
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 3,
+                    "name": "Demo Systems",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "requirements_unavailable"
+                    }
+                }
+            ],
+            "selected_path_id": null
+        }
+    },
+    "changed_skills": {
+        "status": 200,
+        "body": {
+            "ranking_basis": "skill_match",
+            "confirmed_skill_count": 1,
+            "careers": [
+                {
+                    "path_id": 2,
+                    "name": "Demo Data",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": 50,
+                    "interest_match": 100,
+                    "valid_interest_answers": 1,
+                    "gap": {
+                        "state": "conventional",
+                        "required": [
+                            {
+                                "skill_id": 4,
+                                "skill_name": "demo_sql",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 5,
+                                "skill_name": "demo_analysis",
+                                "is_foundational": false
+                            }
+                        ],
+                        "matched": [
+                            {
+                                "skill_id": 4,
+                                "skill_name": "demo_sql",
+                                "is_foundational": true
+                            }
+                        ],
+                        "missing": [
+                            {
+                                "skill_id": 5,
+                                "skill_name": "demo_analysis",
+                                "is_foundational": false
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 1,
+                    "name": "Demo Web",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": 0,
+                    "interest_match": 50,
+                    "valid_interest_answers": 1,
+                    "gap": {
+                        "state": "conventional",
+                        "required": [
+                            {
+                                "skill_id": 1,
+                                "skill_name": "demo_html",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 2,
+                                "skill_name": "demo_css",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 3,
+                                "skill_name": "demo_javascript",
+                                "is_foundational": false
+                            }
+                        ],
+                        "matched": [],
+                        "missing": [
+                            {
+                                "skill_id": 1,
+                                "skill_name": "demo_html",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 2,
+                                "skill_name": "demo_css",
+                                "is_foundational": true
+                            },
+                            {
+                                "skill_id": 3,
+                                "skill_name": "demo_javascript",
+                                "is_foundational": false
+                            }
+                        ]
+                    }
+                },
+                {
+                    "path_id": 3,
+                    "name": "Demo Systems",
+                    "profile_version": "synthetic-v1",
+                    "skill_match": null,
+                    "interest_match": null,
+                    "valid_interest_answers": 0,
+                    "gap": {
+                        "state": "requirements_unavailable"
+                    }
+                }
+            ],
+            "selected_path_id": null
+        }
+    },
+    "details": {
+        "status": 200,
+        "body": {
+            "career": {
+                "path_id": 1,
+                "name": "Demo Web",
+                "profile_version": "synthetic-v1",
+                "skill_match": 0,
+                "interest_match": 50,
+                "valid_interest_answers": 1,
+                "gap": {
+                    "state": "conventional",
+                    "required": [
+                        {
+                            "skill_id": 1,
+                            "skill_name": "demo_html",
+                            "is_foundational": true
+                        },
+                        {
+                            "skill_id": 2,
+                            "skill_name": "demo_css",
+                            "is_foundational": true
+                        },
+                        {
+                            "skill_id": 3,
+                            "skill_name": "demo_javascript",
+                            "is_foundational": false
+                        }
+                    ],
+                    "matched": [],
+                    "missing": [
+                        {
+                            "skill_id": 1,
+                            "skill_name": "demo_html",
+                            "is_foundational": true
+                        },
+                        {
+                            "skill_id": 2,
+                            "skill_name": "demo_css",
+                            "is_foundational": true
+                        },
+                        {
+                            "skill_id": 3,
+                            "skill_name": "demo_javascript",
+                            "is_foundational": false
+                        }
+                    ]
+                }
+            },
+            "selected_path_id": null
+        }
+    },
+    "unknown_path": {
+        "status": 404,
+        "body": {
+            "message": "Career pathway not found."
+        }
+    },
+    "invalid_rating": {
+        "status": 422,
+        "body": {
+            "message": "The answers.0.rating field must be between 1 and 5.",
+            "errors": {
+                "answers.0.rating": [
+                    "The answers.0.rating field must be between 1 and 5."
+                ]
+            }
+        }
+    },
+    "direct_selection": {
+        "status": 200,
+        "body": {
+            "selected_path_id": 1
+        }
+    },
+    "saved_selection": {
+        "status": 200,
+        "body": {
+            "selected_path_id": 1
+        }
+    },
+    "saved_answers": {
+        "status": 200,
+        "body": {
+            "answers": [
+                {
+                    "question_id": 1,
+                    "path_id": 1,
+                    "type": "rating",
+                    "rating": 3
+                },
+                {
+                    "question_id": 2,
+                    "path_id": 1,
+                    "type": "do_not_understand",
+                    "rating": null
+                },
+                {
+                    "question_id": 3,
+                    "path_id": 2,
+                    "type": "rating",
+                    "rating": 5
+                }
+            ]
+        }
+    }
+}
