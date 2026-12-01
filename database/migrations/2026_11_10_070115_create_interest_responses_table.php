@@ -23,14 +23,14 @@ return new class extends Migration
             $table->primary(['user_id', 'question_id']);
         });
 
-        if (DB::getDriverName() === 'sqlite') {
-            foreach (['INSERT', 'UPDATE'] as $event) {
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            foreach (['INSERT' => 'insert', 'UPDATE' => 'update'] as $event => $name) {
                 DB::statement("
-                    CREATE TRIGGER interest_responses_rating_$event
+                    CREATE TRIGGER interest_responses_rating_check_$name
                     BEFORE $event ON interest_responses
                     WHEN NEW.rating IS NOT NULL AND (typeof(NEW.rating) != 'integer' OR NEW.rating NOT BETWEEN 1 AND 5)
                     BEGIN
-                        SELECT RAISE(ABORT, 'Interest rating must be an integer from 1 to 5');
+                        SELECT RAISE(ABORT, 'Rating must be between 1 and 5');
                     END
                 ");
             }
