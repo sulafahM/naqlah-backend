@@ -2,11 +2,10 @@
 
 use App\Http\Controllers\ApiSessionController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\CareerController;
 use App\Http\Controllers\InterestAnswerController;
-
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\SkillExtractionController;
 use App\Http\Controllers\StudentSkillController;
 use Illuminate\Http\Request;
