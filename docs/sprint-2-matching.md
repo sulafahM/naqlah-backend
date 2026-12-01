@@ -8,25 +8,25 @@ For example, if Web requires HTML, CSS and JavaScript, confirming HTML gives it 
 
 Send `Accept: application/json` and `Authorization: Bearer <token>` on each request. Send `Content-Type: application/json` with PUT requests.
 
-| Request | Response or body |
-|---|---|
-| GET /api/career-paths | Catalog in `careers`, with `path_id`, `name` and `profile_version`. |
-| GET /api/career-matches | `ranking_basis`, `confirmed_skill_count`, sorted `careers` and `selected_path_id`. Career entries contain both scores, the number of valid interest answers and the gap. |
-| GET /api/career-paths/{pathId} | One personalized `career` and `selected_path_id`. Unknown pathway returns 404. |
-| GET /api/interest-questions | `questions` with `question_id`, `path_id` and `question_text`. |
-| GET /api/interest-answers | Saved `answers` with `question_id`, `path_id`, `type` and `rating`. |
-| PUT /api/interest-answers | Upserts only the supplied answers and returns the student's saved answers. Invalid batches return 422. |
-| GET /api/career-selection | `selected_path_id`, or `null` before any selection. |
-| PUT /api/career-selection | Body `{"path_id": 1}`. Returns the saved `selected_path_id`. Unknown pathway returns 404. |
+| Request                        | Response or body                                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET /api/career-paths          | Catalog in `careers`, with `path_id`, `name` and `profile_version`.                                                                                                      |
+| GET /api/career-matches        | `ranking_basis`, `confirmed_skill_count`, sorted `careers` and `selected_path_id`. Career entries contain both scores, the number of valid interest answers and the gap. |
+| GET /api/career-paths/{pathId} | One personalized `career` and `selected_path_id`. Unknown pathway returns 404.                                                                                           |
+| GET /api/interest-questions    | `questions` with `question_id`, `path_id` and `question_text`.                                                                                                           |
+| GET /api/interest-answers      | Saved `answers` with `question_id`, `path_id`, `type` and `rating`.                                                                                                      |
+| PUT /api/interest-answers      | Upserts only the supplied answers and returns the student's saved answers. Invalid batches return 422.                                                                   |
+| GET /api/career-selection      | `selected_path_id`, or `null` before any selection.                                                                                                                      |
+| PUT /api/career-selection      | Body `{"path_id": 1}`. Returns the saved `selected_path_id`. Unknown pathway returns 404.                                                                                |
 
 Interest save example, using IDs from the question endpoint:
 
 ```json
 {
-  "answers": [
-    {"question_id": 1, "type": "rating", "rating": 3},
-    {"question_id": 2, "type": "do_not_understand"}
-  ]
+    "answers": [
+        { "question_id": 1, "type": "rating", "rating": 3 },
+        { "question_id": 2, "type": "do_not_understand" }
+    ]
 }
 ```
 
@@ -40,17 +40,17 @@ Interest save example, using IDs from the question endpoint:
 
 Observed in Laravel HTTP requests using real Sanctum bearer tokens and an isolated SQLite demo database. See [sprint-2-matching-actual.json](./sprint-2-matching-actual.json) for responses and [CareerMatchingTest.php](../tests/Feature/CareerMatchingTest.php) for assertions.
 
-| Case | Expected | Observed |
-|---|---|---|
-| No confirmations or answers | No scores or ranking basis, foundational state | 200, both scores and ranking basis null, foundational state |
-| Only “I do not understand” | Saved explicitly and excluded from scoring | 200, saved as `do_not_understand` with null rating, Interest Match null |
-| Web rating 3, Data rating 5 | Rank Data 100, then Web 50 | 200, Data 100 then Web 50 |
-| Confirm HTML | Web 33.33%, Data 0%, Web first even though Data has higher interest | 200, skill ranking with Web first, HTML matched, CSS and JavaScript missing |
-| Change confirmation to SQL | Data 50%, Web 0%, Data first | 200, Data first at 50% and Web at 0% |
-| Unknown pathway | 404 | 404 |
-| Submit rating 6 | 422 | 422 |
-| Select and read Web | Same saved ID on both requests | Both returned 200 and the same ID |
-| Team plan worked example | Python and SQL cover 2/4, Git and Linux missing | Passed, 50% and exactly Git and Linux missing |
+| Case                        | Expected                                                            | Observed                                                                    |
+| --------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| No confirmations or answers | No scores or ranking basis, foundational state                      | 200, both scores and ranking basis null, foundational state                 |
+| Only “I do not understand”  | Saved explicitly and excluded from scoring                          | 200, saved as `do_not_understand` with null rating, Interest Match null     |
+| Web rating 3, Data rating 5 | Rank Data 100, then Web 50                                          | 200, Data 100 then Web 50                                                   |
+| Confirm HTML                | Web 33.33%, Data 0%, Web first even though Data has higher interest | 200, skill ranking with Web first, HTML matched, CSS and JavaScript missing |
+| Change confirmation to SQL  | Data 50%, Web 0%, Data first                                        | 200, Data first at 50% and Web at 0%                                        |
+| Unknown pathway             | 404                                                                 | 404                                                                         |
+| Submit rating 6             | 422                                                                 | 422                                                                         |
+| Select and read Web         | Same saved ID on both requests                                      | Both returned 200 and the same ID                                           |
+| Team plan worked example    | Python and SQL cover 2/4, Git and Linux missing                     | Passed, 50% and exactly Git and Linux missing                               |
 
 All seven matching tests passed with 81 assertions. The existing full-suite homepage test requires a built Vite manifest and failed without it. The Postman collection is ready to import. The execution environment blocked binding a local HTTP port, so the response evidence came from Laravel's HTTP kernel. PostgreSQL execution also remains unverified in this environment.
 
