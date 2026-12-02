@@ -8,45 +8,72 @@ use Illuminate\Http\Request;
 
 class StudentSkillController extends Controller
 {
-    public function __construct(private readonly StudentSkills $skills) {}
+    public function __construct(
+        private readonly StudentSkills $skills
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
-        $userId = (int) $request->user()?->getAuthIdentifier();
+        $userId = $request->user()->user_id;
         $candidates = $this->skills->candidates($userId);
 
-        return response()->json(['data' => [
-            'extracted' => $candidates->where('state', 'extracted')->values(),
-            'confirmed' => $this->skills->confirmed($userId),
-            'course_covered' => $candidates->where('state', 'course_covered')->values(),
-        ]]);
+        return response()->json([
+            'data' => [
+                'extracted' => $candidates
+                    ->where('state', 'extracted')
+                    ->values(),
+
+                'confirmed' => $this->skills
+                    ->confirmed($userId),
+
+                'course_covered' => $candidates
+                    ->where('state', 'course_covered')
+                    ->values(),
+            ],
+        ]);
     }
 
     public function candidates(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => $this->skills->candidates((int) $request->user()?->getAuthIdentifier()),
+            'data' => $this->skills->candidates(
+                $request->user()->user_id
+            ),
         ]);
     }
 
     public function confirmed(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => $this->skills->confirmed((int) $request->user()?->getAuthIdentifier()),
+            'data' => $this->skills->confirmed(
+                $request->user()->user_id
+            ),
         ]);
     }
 
-    public function confirm(Request $request, string $candidateId): JsonResponse
-    {
+    public function confirm(
+        Request $request,
+        string $candidateId
+    ): JsonResponse {
         return response()->json([
-            'data' => $this->skills->decide((int) $request->user()?->getAuthIdentifier(), $this->numericRouteId($candidateId), 'confirmed'),
+            'data' => $this->skills->decide(
+                $request->user()->user_id,
+                $this->numericRouteId($candidateId),
+                'confirmed'
+            ),
         ]);
     }
 
-    public function reject(Request $request, string $candidateId): JsonResponse
-    {
+    public function reject(
+        Request $request,
+        string $candidateId
+    ): JsonResponse {
         return response()->json([
-            'data' => $this->skills->decide((int) $request->user()?->getAuthIdentifier(), $this->numericRouteId($candidateId), 'rejected'),
+            'data' => $this->skills->decide(
+                $request->user()->user_id,
+                $this->numericRouteId($candidateId),
+                'rejected'
+            ),
         ]);
     }
 }

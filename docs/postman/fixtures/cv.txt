@@ -1,3 +1,0 @@
-Education: Ansible
-Technical Skills: Python
-Projects: Docker

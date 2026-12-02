@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\ApiSessionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CareerController;
 use App\Http\Controllers\InterestAnswerController;
@@ -34,7 +33,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/projects/{id}', [ProjectController::class, 'show']);
     Route::patch('/projects/{id}', [ProjectController::class, 'update']);
     Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
-
+  
     Route::get('/career-paths', [CareerController::class, 'index']);
     Route::get('/career-paths/{pathId}', [CareerController::class, 'show'])->whereNumber('pathId');
     Route::get('/career-matches', [CareerController::class, 'recommendations']);
@@ -43,28 +42,44 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/interest-questions', [InterestAnswerController::class, 'questions']);
     Route::get('/interest-answers', [InterestAnswerController::class, 'index']);
     Route::put('/interest-answers', [InterestAnswerController::class, 'save']);
-});
+    
+    // Skill Extraction API
+    Route::prefix('skill-extraction')->group(function () {
 
-Route::middleware('web')->group(function () {
-    Route::get('session', [ApiSessionController::class, 'show']);
-    Route::post('session', [ApiSessionController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('cv',
+            [SkillExtractionController::class, 'cv']);
 
-    Route::middleware('auth:web')->group(function () {
-        Route::delete('session', [ApiSessionController::class, 'destroy']);
+        Route::post('practical-work',
+            [SkillExtractionController::class, 'practicalWork']);
 
-        Route::prefix('skill-extraction')->group(function () {
-            Route::post('cv', [SkillExtractionController::class, 'cv']);
-            Route::post('practical-work', [SkillExtractionController::class, 'practicalWork']);
-            Route::post('course', [SkillExtractionController::class, 'course']);
-            Route::get('{source}/{sourceId}', [SkillExtractionController::class, 'show'])->whereNumber('sourceId');
-        });
+        Route::post('course',
+            [SkillExtractionController::class, 'course']);
 
-        Route::prefix('student-skills')->group(function () {
-            Route::get('/', [StudentSkillController::class, 'index']);
-            Route::get('candidates', [StudentSkillController::class, 'candidates']);
-            Route::get('confirmed', [StudentSkillController::class, 'confirmed']);
-            Route::post('candidates/{candidateId}/confirm', [StudentSkillController::class, 'confirm'])->whereNumber('candidateId');
-            Route::post('candidates/{candidateId}/reject', [StudentSkillController::class, 'reject'])->whereNumber('candidateId');
-        });
+        Route::get('{source}/{sourceId}',
+            [SkillExtractionController::class, 'show'])
+            ->whereNumber('sourceId');
     });
+
+    // Student Skills API
+    Route::prefix('student-skills')->group(function () {
+
+        Route::get('/',
+            [StudentSkillController::class, 'index']);
+
+        Route::get('candidates',
+            [StudentSkillController::class, 'candidates']);
+
+        Route::get('confirmed',
+            [StudentSkillController::class, 'confirmed']);
+
+        Route::post('candidates/{candidateId}/confirm',
+            [StudentSkillController::class, 'confirm'])
+            ->whereNumber('candidateId');
+
+        Route::post('candidates/{candidateId}/reject',
+            [StudentSkillController::class, 'reject'])
+            ->whereNumber('candidateId');
+    });
+
+
 });
