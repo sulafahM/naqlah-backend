@@ -81,7 +81,7 @@ class SkillExtractionController extends Controller
     public function show(Request $request, SkillSource $source, string $sourceId): JsonResponse
     {
         return response()->json([
-            'data' => $this->skills->source((int) $request->user()?->getAuthIdentifier(), $source, $this->numericRouteId($sourceId)),
+            'data' => $this->skills->source($request->user()->user_id, $source, $this->numericRouteId($sourceId)),
         ]);
     }
 
@@ -90,7 +90,7 @@ class SkillExtractionController extends Controller
     {
         $sourceId = isset($data['source_id']) ? (int) $data['source_id'] : null;
         if ($sourceId !== null) {
-            $data = (array) $this->skills->source((int) $request->user()?->getAuthIdentifier(), $source, $sourceId);
+            $data = (array) $this->skills->source($request->user()->user_id, $source, $sourceId);
         }
 
         $text = $data['description'] ?? '';
@@ -122,7 +122,7 @@ class SkillExtractionController extends Controller
         $result = $this->extractor->extract($source, $text, $file, $sections);
         $attributes[$source->textColumn()] = $result['text'];
         $saved = $this->skills->store(
-            (int) $request->user()?->getAuthIdentifier(), $source, $attributes, $result['skills'], $file, $sourceId,
+            $request->user()->user_id, $source, $attributes, $result['skills'], $file, $sourceId,
         );
 
         return response()->json(['data' => [

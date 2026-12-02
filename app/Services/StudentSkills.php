@@ -205,10 +205,23 @@ class StudentSkills
     private function candidateQuery(int $userId): Builder
     {
         return DB::table('candidate_skills')
-            ->join('skills', 'skills.skill_id', '=', 'candidate_skills.skill_id')
+            ->join(
+                'skills',
+                'skills.skill_id',
+                '=',
+                'candidate_skills.skill_id'
+            )
             ->where('candidate_skills.user_id', $userId)
             ->orderBy('candidate_skills.candidate_id')
-            ->select(['candidate_id', 'candidate_skills.skill_id', 'skill_name', 'category', 'source_type', 'source_id', 'status']);
+            ->select([
+                'candidate_skills.candidate_id',
+                'candidate_skills.skill_id',
+                'skills.skill_name',
+                'skills.category',
+                'candidate_skills.source_type',
+                'candidate_skills.source_id',
+                'candidate_skills.status',
+            ]);
     }
 
     /**

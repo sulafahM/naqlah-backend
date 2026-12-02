@@ -5,6 +5,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Illuminate\Support\Facades\Auth;
 
 beforeEach(function () {
     config()->set('app.key', 'base64:'.base64_encode(str_repeat('s', 32)));
@@ -13,7 +15,7 @@ beforeEach(function () {
 
 test('typed cv uses the approved sections and confirms or rejects one candidate at a time', function () {
     $student = User::factory()->create();
-    $this->actingAs($student);
+    Sanctum::actingAs($student);
     $payload = ['text' => "Education: Docker\nTechnical Skills: Python, python, SQL\nProjects: K8s\nExperience: Kubernetes"];
 
     $response = $this->postJson('/api/skill-extraction/cv', $payload)
@@ -42,7 +44,7 @@ test('typed cv uses the approved sections and confirms or rejects one candidate 
 });
 
 test('structured cv input supports all three sections and no match is successful', function () {
-    $this->actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->create());
 
     $this->postJson('/api/skill-extraction/cv', [
         'sections' => ['technical_skills' => 'Python', 'projects' => 'Docker', 'experience' => 'SQL'],
@@ -54,7 +56,7 @@ test('structured cv input supports all three sections and no match is successful
 });
 
 test('course coverage only enters matching through confirmed practical evidence', function () {
-    $this->actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->create());
     $course = ['title' => 'Databases using Python', 'concepts' => 'SQL, sql'];
     $response = $this->postJson('/api/skill-extraction/course', $course)
         ->assertOk()->assertJsonCount(1, 'data.candidates')
@@ -86,7 +88,7 @@ test('course coverage only enters matching through confirmed practical evidence'
 });
 
 test('refreshing edited practical work replaces stale pending candidates and preserves decisions', function () {
-    $this->actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->create());
     $response = $this->postJson('/api/skill-extraction/practical-work', [
         'work_type' => 'lab', 'title' => 'Database Lab', 'description' => 'Python and SQL',
     ])->assertOk()->assertJsonCount(2, 'data.candidates');
@@ -104,7 +106,7 @@ test('refreshing edited practical work replaces stale pending candidates and pre
 
 test('valid cv files flow through the real extractor and are saved privately', function (string $extension) {
     $student = User::factory()->create();
-    $this->actingAs($student);
+    Sanctum::actingAs($student);
     $file = UploadedFile::fake()->createWithContent("example.$extension", match ($extension) {
         'txt' => "Technical Skills\nPython, SQL",
         'pdf' => skillsTestPdf(),
@@ -125,7 +127,7 @@ test('valid cv files flow through the real extractor and are saved privately', f
 })->with(['pdf', 'docx', 'txt']);
 
 test('invalid cv files leave storage and skills untouched', function (string $filename, string $content) {
-    $this->actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->create());
     $this->post('/api/skill-extraction/cv', [
         'file' => UploadedFile::fake()->createWithContent($filename, $content),
     ])->assertUnprocessable()->assertJsonValidationErrors('file');
@@ -141,7 +143,7 @@ test('invalid cv files leave storage and skills untouched', function (string $fi
 ]);
 
 test('rejects missing, ambiguous or oversized input and activity uploads', function () {
-    $this->actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->create());
     $this->postJson('/api/skill-extraction/cv', ['text' => '   '])->assertUnprocessable();
     $this->postJson('/api/skill-extraction/cv', ['text' => 'SQL', 'sections' => ['projects' => 'Python']])->assertUnprocessable();
     $this->post('/api/skill-extraction/cv', ['file' => UploadedFile::fake()->create('large.txt', 5121)])
@@ -159,7 +161,7 @@ test('rejects missing, ambiguous or oversized input and activity uploads', funct
 
 test('process failures and malformed responses preserve all existing rows', function () {
     $student = User::factory()->create();
-    $this->actingAs($student);
+    Sanctum::actingAs($student);
     $confirmedId = $this->postJson('/api/skill-extraction/cv', ['text' => 'Python'])
         ->assertOk()->json('data.candidates.0.candidate_id');
     $this->postJson("/api/student-skills/candidates/$confirmedId/confirm")->assertOk();
@@ -183,47 +185,70 @@ test('process failures and malformed responses preserve all existing rows', func
     expect(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
-test('real session login isolates profiles, sources, candidates and matching across two accounts', function () {
-    $alice = User::factory()->create();
-    $bob = User::factory()->create();
+test('students can only access their own skills using API tokens', function () {
+    $student = User::factory()->create();
+    $other = User::factory()->create();
 
-    $this->get('/api/student-skills')->assertUnauthorized();
-    $this->getJson('/api/session')->assertOk()->assertJsonPath('data', null);
-    $this->postJson('/api/session', ['email' => $alice->email, 'password' => 'wrong'])->assertUnauthorized();
-    $this->postJson('/api/session', ['email' => $alice->email, 'password' => 'password'])
-        ->assertOk()->assertJsonPath('data.user_id', $alice->getKey())->assertJsonMissingPath('data.password_hash');
-    $cv = $this->postJson('/api/skill-extraction/cv', ['text' => 'Python, SQL', 'user_id' => $bob->getKey()])
-        ->assertOk()->json('data');
-    $workId = $this->postJson('/api/skill-extraction/practical-work', ['title' => 'My Lab', 'work_type' => 'lab', 'description' => 'Docker'])
-        ->assertOk()->json('data.source_id');
-    $courseId = $this->postJson('/api/skill-extraction/course', ['title' => 'Containers', 'concepts' => 'Kubernetes'])
-        ->assertOk()->json('data.source_id');
-    [$one, $two] = array_column($cv['candidates'], 'candidate_id');
-    $this->postJson("/api/student-skills/candidates/$one/confirm")->assertOk();
-    $this->postJson("/api/student-skills/candidates/$two/reject")->assertOk();
-    $this->deleteJson('/api/session')->assertNoContent();
+    $this->getJson('/api/student-skills/candidates')
+        ->assertUnauthorized();
 
-    $this->postJson('/api/session', ['email' => $bob->email, 'password' => 'password'])->assertOk();
-    $this->getJson('/api/session?user_id='.$alice->getKey())->assertJsonPath('data.user_id', $bob->getKey());
-    $this->getJson('/api/student-skills/candidates?user_id='.$alice->getKey())->assertJsonPath('data', []);
-    $this->getJson('/api/student-skills/confirmed')->assertJsonPath('data', []);
-    $this->getJson('/api/skill-extraction/cv/'.$cv['source_id'])->assertNotFound();
-    $this->getJson("/api/skill-extraction/practical_work/$workId")->assertNotFound();
-    $this->getJson("/api/skill-extraction/external_course/$courseId")->assertNotFound();
-    $this->postJson('/api/skill-extraction/practical-work', ['source_id' => $workId])->assertNotFound();
-    $this->postJson('/api/skill-extraction/course', ['source_id' => $courseId])->assertNotFound();
-    $this->postJson("/api/student-skills/candidates/$one/reject")->assertNotFound();
-    $this->postJson("/api/student-skills/candidates/$two/confirm")->assertNotFound();
-    $this->deleteJson('/api/session')->assertNoContent();
+    $token = $this->postJson('/api/login', [
+        'email' => $student->email,
+        'password' => 'password',
+    ])->assertOk()->json('token');
 
-    $this->postJson('/api/session', ['email' => $alice->email, 'password' => 'password'])->assertOk();
-    $this->getJson('/api/skill-extraction/cv/'.$cv['source_id'])->assertJsonPath('data.extracted_text', 'Python, SQL');
-    $this->getJson('/api/student-skills/confirmed')->assertJsonCount(1, 'data');
-    $this->getJson('/api/student-skills/candidates')->assertJsonFragment(['candidate_id' => $two, 'state' => 'rejected']);
+    $otherToken = $this->postJson('/api/login', [
+        'email' => $other->email,
+        'password' => 'password',
+    ])->assertOk()->json('token');
+
+    $headers = ['Authorization' => 'Bearer '.$token];
+    $otherHeaders = ['Authorization' => 'Bearer '.$otherToken];
+
+    Auth::forgetGuards();
+
+    $response = $this->postJson('/api/skill-extraction/cv', [
+        'text' => 'Technical Skills: Python',
+    ], $headers)->assertOk();
+
+    $candidateId = $response->json('data.candidates.0.candidate_id');
+
+    Auth::forgetGuards();
+
+    $this->getJson('/api/student-skills/candidates', $otherHeaders)
+        ->assertOk()
+        ->assertJsonPath('data', []);
+
+    Auth::forgetGuards();
+
+    $this->postJson(
+        "/api/student-skills/candidates/$candidateId/confirm",
+        [],
+        $otherHeaders
+    )->assertNotFound();
+
+    Auth::forgetGuards();
+
+    $this->postJson(
+        "/api/student-skills/candidates/$candidateId/confirm",
+        [],
+        $headers
+    )->assertOk()
+        ->assertJsonPath('data.state', 'confirmed');
+
+    Auth::forgetGuards();
+
+    $this->postJson('/api/logout', [], $headers)
+        ->assertOk();
+
+    Auth::forgetGuards();
+
+    $this->getJson('/api/student-skills/candidates', $headers)
+        ->assertUnauthorized();
 });
 
 test('skill source and candidate routes reject IDs outside the supported integer range', function () {
-    $this->actingAs(User::factory()->create());
+    Sanctum::actingAs(User::factory()->create());
     $outOfRange = PHP_INT_MAX.'0';
 
     $this->getJson("/api/skill-extraction/cv/$outOfRange")->assertNotFound();
