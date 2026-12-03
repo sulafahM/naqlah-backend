@@ -67,7 +67,12 @@ class ProfileController extends Controller
         ]);
 
         $file = $request->file('avatar');
-        $url = 'data:'.$file->getMimeType().';base64,'.base64_encode($file->get());
+        $contents = $file->get();
+        if ($contents === false) {
+            throw ValidationException::withMessages(['avatar' => 'The uploaded picture could not be read. Please upload it again.']);
+        }
+
+        $url = 'data:'.$file->getMimeType().';base64,'.base64_encode($contents);
         DB::table('profile_avatars')->upsert([
             'user_id' => $request->user()->getKey(),
             'avatar_url' => $url,
@@ -76,6 +81,7 @@ class ProfileController extends Controller
         return response()->json(['success' => true, 'avatar_url' => $url]);
     }
 
+    /** @return array<string, mixed> */
     private function profile(Request $request): array
     {
         $user = $request->user();
