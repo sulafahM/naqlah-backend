@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PracticalWork;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
@@ -16,6 +17,8 @@ class ProjectController extends Controller
             'work_type' => 'required|string|max:255',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
+            'concepts' => 'sometimes|array|list|max:100',
+            'concepts.*' => ['required', 'string', 'max:255', 'distinct:ignore_case', 'regex:/^[\\x20-\\x7E]+$/'],
             'github_url' => 'nullable|url|max:255',
         ]);
 
@@ -74,6 +77,8 @@ class ProjectController extends Controller
             'work_type' => 'sometimes|required|string|max:255',
             'title' => 'sometimes|required|string|max:255',
             'description' => 'sometimes|nullable|string',
+            'concepts' => 'sometimes|array|list|max:100',
+            'concepts.*' => ['required', 'string', 'max:255', 'distinct:ignore_case', 'regex:/^[\\x20-\\x7E]+$/'],
             'github_url' => 'sometimes|nullable|url|max:255',
         ]);
 
@@ -101,7 +106,12 @@ class ProjectController extends Controller
             $request->user()->user_id
         )->findOrFail($id);
 
-        $project->delete();
+        DB::transaction(function () use ($project) {
+            DB::table('practical_works')->where('work_id', $project->getKey())->lockForUpdate()->first();
+            DB::table('candidate_skills')->where('user_id', $project->user_id)
+                ->where('source_type', 'practical_work')->where('source_id', $project->getKey())->delete();
+            $project->delete();
+        });
 
         return response()->json([
             'success' => true,

@@ -94,11 +94,18 @@ class SkillExtractionController extends Controller
         }
 
         $text = $data['description'] ?? '';
+        $attributes = ['title' => $data['title']];
+        if ($source === SkillSource::PracticalWork && $sourceId !== null) {
+            $attributes['concepts'] = $data['concepts'];
+            $attributes['description'] = $data['description'];
+            $tags = json_decode($data['concepts'], true, flags: JSON_THROW_ON_ERROR);
+            $text = trim($text."\n".implode("\n", $tags));
+        }
+
         if (! is_string($text) || trim($text) === '' || mb_strlen($text) > 100000) {
             throw ValidationException::withMessages(['source_id' => 'The stored activity must contain up to 100,000 characters of text.']);
         }
 
-        $attributes = ['title' => $data['title']];
         if ($source === SkillSource::PracticalWork) {
             $attributes['work_type'] = $data['work_type'];
         }
@@ -120,7 +127,9 @@ class SkillExtractionController extends Controller
         ?int $sourceId = null,
     ): JsonResponse {
         $result = $this->extractor->extract($source, $text, $file, $sections);
-        $attributes[$source->textColumn()] = $result['text'];
+        if (! array_key_exists($source->textColumn(), $attributes)) {
+            $attributes[$source->textColumn()] = $result['text'];
+        }
         $saved = $this->skills->store(
             $request->user()->user_id, $source, $attributes, $result['skills'], $file, $sourceId,
         );
