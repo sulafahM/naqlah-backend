@@ -13,6 +13,8 @@ class PracticalWork extends Model
     // This table does not have created_at and updated_at columns.
     public $timestamps = false;
 
+    protected $attributes = ['concepts' => '[]'];
+
     protected $fillable = [
         'user_id',
         'course_id',
@@ -20,11 +22,13 @@ class PracticalWork extends Model
         'title',
         'description',
         'github_url',
+        'concepts',
     ];
 
     protected function casts(): array
     {
         return [
+            'concepts' => 'array',
             'submitted_at' => 'datetime',
         ];
     }

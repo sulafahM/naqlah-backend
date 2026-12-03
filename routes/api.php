@@ -28,6 +28,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update']);
     Route::post('/profile/avatar', [ProfileController::class, 'avatar']);
 
+    Route::get('/practical-works', [ProjectController::class, 'index']);
+    Route::post('/practical-works', [ProjectController::class, 'store']);
+    Route::get('/practical-works/{id}', [ProjectController::class, 'show'])->whereNumber('id');
+    Route::patch('/practical-works/{id}', [ProjectController::class, 'update'])->whereNumber('id');
+    Route::delete('/practical-works/{id}', [ProjectController::class, 'destroy'])->whereNumber('id');
+
     // Projects API
     Route::post('/projects', [ProjectController::class, 'store']);
     Route::get('/projects', [ProjectController::class, 'index']);
