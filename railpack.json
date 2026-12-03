@@ -17,7 +17,7 @@
             "commands": [
                 "python -m venv /opt/naqlah-extractor",
                 "/opt/naqlah-extractor/bin/python -m pip install --no-cache-dir -r nlp/requirements.txt",
-                "/opt/naqlah-extractor/bin/python -c \"from nlp.laravel_bridge import extract; assert 'sql' in extract({'source_type':'practical_work','text':'SQL'})['candidate_skills']\""
+                "/opt/naqlah-extractor/bin/python -m nlp.smoke_test"
             ]
         }
     },
