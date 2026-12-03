@@ -26,6 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
+    Route::post('/profile/avatar', [ProfileController::class, 'avatar']);
 
     // Projects API
     Route::post('/projects', [ProjectController::class, 'store']);
