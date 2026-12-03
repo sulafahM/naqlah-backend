@@ -1,0 +1,46 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "packages": {
+    "python": "3.13"
+  },
+  "steps": {
+    "install-extractor": {
+      "inputs": [
+        {
+          "step": "packages:mise"
+        },
+        {
+          "local": true,
+          "include": [
+            "nlp"
+          ]
+        }
+      ],
+      "commands": [
+        "python -m venv /opt/naqlah-extractor",
+        "/opt/naqlah-extractor/bin/python -m pip install --no-cache-dir -r nlp/requirements.txt",
+        "/opt/naqlah-extractor/bin/python -c \"from nlp.laravel_bridge import extract; assert 'sql' in extract({'source_type':'practical_work','text':'SQL'})['candidate_skills']\""
+      ]
+    }
+  },
+  "deploy": {
+    "inputs": [
+      "...",
+      {
+        "step": "packages:mise",
+        "include": [
+          "/mise/installs/python"
+        ]
+      },
+      {
+        "step": "install-extractor",
+        "include": [
+          "/opt/naqlah-extractor"
+        ]
+      }
+    ],
+    "variables": {
+      "SKILL_EXTRACTION_PYTHON": "/opt/naqlah-extractor/bin/python"
+    }
+  }
+}
