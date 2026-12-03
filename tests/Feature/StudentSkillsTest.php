@@ -2,11 +2,11 @@
 
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
-use Illuminate\Support\Facades\Auth;
 
 beforeEach(function () {
     config()->set('app.key', 'base64:'.base64_encode(str_repeat('s', 32)));

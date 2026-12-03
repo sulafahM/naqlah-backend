@@ -34,7 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/projects/{id}', [ProjectController::class, 'show']);
     Route::patch('/projects/{id}', [ProjectController::class, 'update']);
     Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
-  
+
     Route::get('/career-paths', [CareerController::class, 'index']);
     Route::get('/career-paths/{pathId}', [CareerController::class, 'show'])->whereNumber('pathId');
     Route::get('/career-matches', [CareerController::class, 'recommendations']);
@@ -43,7 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/interest-questions', [InterestAnswerController::class, 'questions']);
     Route::get('/interest-answers', [InterestAnswerController::class, 'index']);
     Route::put('/interest-answers', [InterestAnswerController::class, 'save']);
-    
+
     // Skill Extraction API
     Route::prefix('skill-extraction')->group(function () {
 
@@ -81,6 +81,5 @@ Route::middleware('auth:sanctum')->group(function () {
             [StudentSkillController::class, 'reject'])
             ->whereNumber('candidateId');
     });
-
 
 });
