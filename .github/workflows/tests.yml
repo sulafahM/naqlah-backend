@@ -37,6 +37,9 @@ jobs:
           python3 -m venv .venv
           .venv/bin/python -m pip install -r nlp/requirements.txt
 
+      - name: Check extractor build command
+        run: .venv/bin/python -m nlp.smoke_test
+
       - name: Setup Application
         run: composer setup
 
