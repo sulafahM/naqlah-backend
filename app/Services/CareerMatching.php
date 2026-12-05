@@ -32,6 +32,7 @@ class CareerMatching
 
         $ratings = DB::table('interest_responses as answers')
             ->join('interest_questions as questions', 'questions.question_id', '=', 'answers.question_id')
+            ->where('questions.is_active', true)
             ->where('answers.user_id', $userId)
             ->whereIn('questions.path_id', $paths->pluck('path_id'))
             ->whereBetween('answers.rating', [1, 5])

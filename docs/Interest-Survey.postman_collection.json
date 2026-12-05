@@ -1,0 +1,184 @@
+{
+    "info": {
+        "name": "Naqlah Interest Survey — Refal",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "description": "Run in order using a dedicated test student with no confirmed skills. Step 3 overwrites that student's active survey answers."
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "https://naqlah-backend-production.up.railway.app"
+        },
+        {
+            "key": "token",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "1. Load the 12 questions",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/interest-questions"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                            "const q = pm.response.json().questions;",
+                            "pm.test('Twelve ordered questions with examples', () => { pm.expect(q).to.have.lengthOf(12); q.forEach((v,i) => { pm.expect(v.display_order).to.equal(i+1); pm.expect(v.example_text).to.be.a('string').and.not.empty; }); });",
+                            "pm.collectionVariables.set('first_id', q[0].question_id);",
+                            "pm.collectionVariables.set('web_id', q[0].path_id);",
+                            "pm.collectionVariables.set('survey_answers', JSON.stringify(q.map((v,i) => i === 0 ? {question_id:v.question_id,type:'rating',rating:5} : {question_id:v.question_id,type:'do_not_understand'})));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "2. Reject incomplete final submission",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/interest-answers",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"final\":true,\"answers\":[{\"question_id\":{{first_id}},\"type\":\"rating\",\"rating\":5}]}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "3. Save complete survey on test account",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/interest-answers",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"final\":true,\"answers\":{{survey_answers}}}",
+                    "options": {
+                        "raw": {
+                            "language": "json"
+                        }
+                    }
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                            "pm.test('All 12 saved', () => pm.expect(pm.response.json().answers).to.have.lengthOf(12));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "4. Restore selections",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/interest-answers"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                            "pm.test('Eleven explicit non-ratings', () => pm.expect(pm.response.json().answers.filter(a => a.type === 'do_not_understand' && a.rating === null)).to.have.lengthOf(11));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "5. Score survey on a student with no confirmed skills",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/career-matches"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                            "const result = pm.response.json();",
+                            "pm.test('Interest ranking and foundational gap', () => { pm.expect(result.ranking_basis).to.equal('interest_match'); const first = result.careers[0]; pm.expect(first.path_id).to.equal(Number(pm.collectionVariables.get('web_id'))); pm.expect(first.interest_match).to.equal(100); pm.expect(first.skill_match).to.equal(null); pm.expect(first.gap.state).to.equal('foundational'); });"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}
