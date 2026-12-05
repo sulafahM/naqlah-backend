@@ -35,6 +35,12 @@ class CareerMatching
             ->where('questions.is_active', true)
             ->where('answers.user_id', $userId)
             ->whereIn('questions.path_id', $paths->pluck('path_id'))
+            ->whereNotExists(function ($incomplete) use ($userId) {
+                $incomplete->selectRaw('1')->from('interest_questions as active')
+                    ->where('active.is_active', true)
+                    ->whereNotIn('active.question_id', DB::table('interest_responses')
+                        ->select('question_id')->where('user_id', $userId)->where('is_submitted', true));
+            })
             ->whereBetween('answers.rating', [1, 5])
             ->get(['questions.path_id', 'answers.rating'])->groupBy('path_id');
 

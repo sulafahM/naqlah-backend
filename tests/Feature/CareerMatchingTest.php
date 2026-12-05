@@ -46,11 +46,12 @@ it('returns a foundational state and no ranking with no confirmed skills or vali
 
 it('switches from interest to skill ranking and recalculates changed confirmations', function () {
     Sanctum::actingAs($this->student);
-    $this->putJson('/api/interest-answers', ['answers' => [
-        ['question_id' => $this->webQuestions[0], 'type' => 'rating', 'rating' => 3],
-        ['question_id' => $this->webQuestions[1], 'type' => 'do_not_understand'],
-        ['question_id' => $this->dataQuestion, 'type' => 'rating', 'rating' => 5],
-    ]])->assertOk();
+    $answers = DB::table('interest_questions')->pluck('question_id')->map(fn ($id) => match ($id) {
+        $this->webQuestions[0] => ['question_id' => $id, 'type' => 'rating', 'rating' => 3],
+        $this->dataQuestion => ['question_id' => $id, 'type' => 'rating', 'rating' => 5],
+        default => ['question_id' => $id, 'type' => 'do_not_understand'],
+    })->all();
+    $this->putJson('/api/interest-answers', ['answers' => $answers, 'final' => true])->assertOk();
     $this->getJson('/api/career-matches')->assertOk()
         ->assertJsonPath('ranking_basis', 'interest_match')
         ->assertJsonPath('careers.0.path_id', $this->data)
@@ -100,15 +101,15 @@ it('validates the whole batch and supports rating endpoints and partial updates'
     }
     $this->getJson('/api/interest-answers')->assertExactJson(['answers' => []]);
     $this->putJson('/api/interest-answers', ['answers' => [$valid]])->assertOk();
-    $this->getJson("/api/career-paths/{$this->web}")->assertJsonPath('career.interest_match', 0);
+    $this->getJson("/api/career-paths/{$this->web}")->assertJsonPath('career.interest_match', null);
     $this->putJson('/api/interest-answers', ['answers' => [
         ['question_id' => $this->webQuestions[1], 'type' => 'rating', 'rating' => 4],
     ]])->assertOk()->assertJsonCount(2, 'answers');
-    $this->getJson("/api/career-paths/{$this->web}")->assertJsonPath('career.interest_match', 37.5);
+    $this->getJson("/api/career-paths/{$this->web}")->assertJsonPath('career.interest_match', null);
     $this->putJson('/api/interest-answers', ['answers' => [
         ['question_id' => $this->webQuestions[0], 'type' => 'do_not_understand'],
     ]])->assertOk()->assertJsonPath('answers.0.rating', null);
-    $this->getJson("/api/career-paths/{$this->web}")->assertJsonPath('career.interest_match', 75);
+    $this->getJson("/api/career-paths/{$this->web}")->assertJsonPath('career.interest_match', null);
 });
 
 it('persists one current selection per student and isolates saved answers', function () {

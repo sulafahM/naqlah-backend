@@ -23,6 +23,10 @@ it('restores drafts and scores only current questionnaire ratings after complete
     $answers[0] = ['question_id' => $questions[0]['question_id'], 'type' => 'rating', 'rating' => 5];
     $this->putJson($save, ['final' => true, 'answers' => [$answers[0]]])->assertUnprocessable();
     $this->putJson($save, ['answers' => [$answers[0]]])->assertJsonCount(1, 'answers');
+    $this->putJson($save, ['answers' => array_slice($answers, 0, 2)])->assertOk();
+    $this->getJson('/api/career-matches')->assertJsonPath('ranking_basis', null)->assertJsonPath('careers.0.interest_match', null);
+    $this->putJson($save, ['answers' => $answers])->assertOk();
+    $this->getJson('/api/career-matches')->assertJsonPath('ranking_basis', null);
     $this->putJson($save, ['final' => true, 'answers' => $answers])->assertJsonCount(12, 'answers');
     $this->getJson('/api/career-matches')->assertJsonPath('ranking_basis', 'interest_match')
         ->assertJsonPath('careers.0.interest_match', 100)->assertJsonPath('careers.1.interest_match', null);
