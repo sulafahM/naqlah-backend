@@ -16,12 +16,14 @@ class AuthController extends Controller
         $validated = $request->validate([
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
+            'academic_major' => 'nullable|string|max:255',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
         $user = User::create([
             'full_name' => $validated['full_name'],
             'email' => $validated['email'],
+            'academic_major' => $validated['academic_major'] ?? null,
             'password_hash' => Hash::make($validated['password']),
         ]);
 
