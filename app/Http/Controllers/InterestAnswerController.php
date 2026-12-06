@@ -55,10 +55,11 @@ class InterestAnswerController extends Controller
             'user_id' => $request->user()->getKey(),
             'question_id' => $answer['question_id'],
             'rating' => $answer['rating'] ?? null,
+            'is_submitted' => $request->boolean('final'),
         ])->values()->all();
 
         // A saved null is an explicit response. An unanswered question has no row.
-        DB::table('interest_responses')->upsert($rows, ['user_id', 'question_id'], ['rating']);
+        DB::table('interest_responses')->upsert($rows, ['user_id', 'question_id'], ['rating', 'is_submitted']);
 
         return $this->index($request);
     }
