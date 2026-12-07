@@ -90,13 +90,20 @@ class RoadmapGenerator
         $key = config('services.gemini.key');
         $model = config('services.gemini.model');
         abort_unless($key && $model, 503, 'Roadmap generation is not configured.');
+        // Allow a slow generation to finish and leave time for validation and persistence.
+        $phpLimit = (int) ini_get('max_execution_time');
+        if ($phpLimit > 0 && $phpLimit < 60 && function_exists('set_time_limit') && @set_time_limit(60)) {
+            $phpLimit = 60;
+        }
+        $timeout = $phpLimit > 0 ? max(1, min(45, $phpLimit - 10)) : 45;
         try {
-            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(45)->connectTimeout(5)
+            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout($timeout)->connectTimeout(5)
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent', [
                     'contents' => [['parts' => [['text' => $prompt]]]],
                     'generationConfig' => ['responseMimeType' => 'application/json'],
                 ]);
         } catch (ConnectionException) {
+            Log::warning('Gemini connection failed or timed out', ['timeout_seconds' => $timeout]);
             abort(503, 'Roadmap provider unavailable. Please retry.');
         }
         if (! $response->successful()) {
