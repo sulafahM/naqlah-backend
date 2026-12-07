@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use SplFileObject;
+
+class RoadmapGenerator
+{
+    /** @return array<string, mixed> */
+    public function inputs(int $pathId, int $userId): array
+    {
+        $path = DB::table('career_paths')->where('path_id', $pathId)->firstOrFail();
+        $file = new SplFileObject(database_path('data/career_skill_profiles.csv'));
+        $header = $file->fgetcsv(',', '"', '');
+        abort_unless(is_array($header) && array_filter($header, 'is_string') === $header, 409, 'Invalid pathway profile.');
+        $mapped = DB::table('career_path_skills as r')->join('skills as s', 's.skill_id', '=', 'r.skill_id')
+            ->where('path_id', $pathId)->pluck('s.skill_id', 's.skill_name');
+        $confirmed = DB::table('student_skills')->where('user_id', $userId)->whereNotNull('confirmed_at')
+            ->pluck('skill_id')->all();
+        $remaining = [];
+        $known = [];
+        $targets = [];
+        $version = null;
+        while (! $file->eof()) {
+            $fields = $file->fgetcsv(',', '"', '');
+            if ($fields === false || $fields === [null]) {
+                continue;
+            }
+            $row = array_combine($header, $fields);
+            if ($row['pathway'] !== $path->name) {
+                continue;
+            }
+            $name = $row['canonical_skill'];
+            $id = $row['score_eligible'] === 'true' ? $mapped->get($name) : DB::table('skills')->where('skill_name', $name)->value('skill_id');
+            abort_if($id === null || $path->profile_version !== $row['profile_version'], 409, 'Pathway profile mapping or version is incomplete.');
+            $version = $row['profile_version'];
+            if (in_array($id, $confirmed, true)) {
+                $known[] = $name;
+            } else {
+                $remaining[$name] = ['skill_id' => $id, 'title' => $name, 'objective' => $row['requirement'],
+                    'classification' => $row['skill_class'], 'prerequisite' => $row['prerequisite_skill']];
+            }
+        }
+        abort_if(! $version, 409, 'Profile unavailable.');
+        abort_if(! $known && ! in_array('foundational', array_column($remaining, 'classification'), true), 409, 'Missing foundational requirements.');
+        $available = $known;
+        while ($remaining) {
+            $before = count($remaining);
+            foreach ($remaining as $name => $skill) {
+                if ($skill['prerequisite'] === '' || in_array($skill['prerequisite'], $available, true)) {
+                    $available[] = $name;
+                    $targets[] = $skill;
+                    unset($remaining[$name]);
+                }
+            }
+            abort_if(count($remaining) === $before, 409, 'Profile contains an unresolved prerequisite.');
+        }
+
+        return ['pathway' => $path->name, 'profile_version' => $version, 'confirmed' => $known, 'targets' => $targets,
+            'roadmap_type' => $known ? 'personalized' : 'foundational'];
+    }
+
+    /** @param array<string,mixed> $inputs */
+    public function generate(array $inputs, RoadmapOutputValidator $validator): \stdClass
+    {
+        $prompt = 'Build a pathway-specific learning roadmap for a final-year computing student. '
+            .'Use only the supplied targets in order, copy their titles exactly, and use their objectives and prerequisites. '
+            .'For the foundational mode introduce beginner concepts first. Use this JSON structure: '
+            .'{"mainSkills":[{"title":"...","order":1,"concepts":[{"conceptName":"...","order":1}],'
+            .'"resources":[{"title":"...","resourceType":"documentation","url":"https://..."}],'
+            .'"suggestedProject":{"title":"...","description":"...","requiredConcepts":["..."]}}]}. '
+            .'Supply exactly one relevant learning resource per skill, choosing from '
+            .implode(', ', RoadmapOutputValidator::RESOURCE_TYPES).'. Include every concept in the project. '
+            .'Use sequential orders starting at 1. Do not invent market requirements or URLs. Inputs: '
+            .json_encode($inputs, JSON_THROW_ON_ERROR);
+        $json = $this->requestJson($prompt);
+        try {
+            return $validator->validate($json, array_column($inputs['targets'], 'title'));
+        } catch (\JsonException|\UnexpectedValueException) {
+            abort(502, 'Generated roadmap failed validation.');
+        }
+    }
+
+    public function requestJson(string $prompt): string
+    {
+        $key = config('services.gemini.key');
+        $model = config('services.gemini.model');
+        abort_unless($key && $model, 503, 'Roadmap generation is not configured.');
+        try {
+            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(45)->connectTimeout(5)
+                ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent', [
+                    'contents' => [['parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['responseMimeType' => 'application/json'],
+                ]);
+        } catch (ConnectionException) {
+            abort(503, 'Roadmap provider unavailable. Please retry.');
+        }
+        abort_unless($response->successful(), 502, 'Roadmap provider returned an error.');
+        $json = $response->json('candidates.0.content.parts.0.text');
+        abort_unless(is_string($json), 502, 'Roadmap provider returned no content.');
+
+        return $json;
+    }
+}
