@@ -1,0 +1,350 @@
+{
+    "info": {
+        "name": "Naqlah Dashboard and Progress",
+        "description": "Dashboard requests and responses captured from local Laravel feature tests with synthetic student data. Set base_url and a Naqlah student bearer token. The roadmap completion test uses a stubbed Gemini reply.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://127.0.0.1:8000"
+        },
+        {
+            "key": "token",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Dashboard Summary",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/dashboard/summary"
+            },
+            "response": [
+                {
+                    "name": "New student",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/summary"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"state\": \"new\",\n  \"profile\": {\n    \"user_id\": 1,\n    \"full_name\": \"Dashboard Student\",\n    \"email\": \"dashboard@example.test\",\n    \"academic_major\": null\n  },\n  \"confirmed_skills\": [],\n  \"selected_pathway\": null,\n  \"progress\": null\n}"
+                },
+                {
+                    "name": "After skill confirmation",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/summary"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"state\": \"incomplete\",\n  \"profile\": {\n    \"user_id\": 1,\n    \"full_name\": \"Dashboard Student\",\n    \"email\": \"dashboard@example.test\",\n    \"academic_major\": null\n  },\n  \"confirmed_skills\": [\n    {\n      \"skill_id\": 2,\n      \"skill_name\": \"Git\",\n      \"category\": \"Technical\",\n      \"confirmed_at\": \"2026-12-07 17:41:29\",\n      \"state\": \"confirmed\"\n    }\n  ],\n  \"selected_pathway\": null,\n  \"progress\": null\n}"
+                },
+                {
+                    "name": "Path selected",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/summary"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"state\": \"chosen\",\n  \"profile\": {\n    \"user_id\": 1,\n    \"full_name\": \"Dashboard Student\",\n    \"email\": \"dashboard@example.test\",\n    \"academic_major\": null\n  },\n  \"confirmed_skills\": [\n    {\n      \"skill_id\": 2,\n      \"skill_name\": \"Git\",\n      \"category\": \"Technical\",\n      \"confirmed_at\": \"2026-12-07 17:41:29\",\n      \"state\": \"confirmed\"\n    }\n  ],\n  \"selected_pathway\": {\n    \"path_id\": 1,\n    \"name\": \"Web Development\"\n  },\n  \"progress\": null\n}"
+                },
+                {
+                    "name": "Active React plan",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/summary"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"state\": \"active\",\n  \"profile\": {\n    \"user_id\": 1,\n    \"full_name\": \"Dashboard Student\",\n    \"email\": \"dashboard@example.test\",\n    \"academic_major\": null\n  },\n  \"confirmed_skills\": [\n    {\n      \"skill_id\": 2,\n      \"skill_name\": \"Git\",\n      \"category\": \"Technical\",\n      \"confirmed_at\": \"2026-12-07 17:41:29\",\n      \"state\": \"confirmed\"\n    }\n  ],\n  \"selected_pathway\": {\n    \"path_id\": 1,\n    \"name\": \"Web Development\"\n  },\n  \"progress\": {\n    \"roadmap_id\": 1,\n    \"path_id\": 1,\n    \"total_activities\": 1,\n    \"completed_activities\": 0,\n    \"progress_percent\": 0,\n    \"next_activity\": {\n      \"item_id\": 1,\n      \"skill_id\": 1,\n      \"title\": \"React\",\n      \"order\": 1,\n      \"status\": \"pending\"\n    },\n    \"suggested_project\": {\n      \"title\": \"Build a Reusable Profile Card\",\n      \"description\": \"Create a reusable profile card using JSX, components, and props.\",\n      \"requiredConcepts\": [\n        \"JSX\",\n        \"Components\",\n        \"Props\"\n      ]\n    }\n  }\n}"
+                },
+                {
+                    "name": "After completion",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/summary"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"state\": \"active\",\n  \"profile\": {\n    \"user_id\": 1,\n    \"full_name\": \"Dashboard Student\",\n    \"email\": \"dashboard@example.test\",\n    \"academic_major\": null\n  },\n  \"confirmed_skills\": [\n    {\n      \"skill_id\": 2,\n      \"skill_name\": \"Git\",\n      \"category\": \"Technical\",\n      \"confirmed_at\": \"2026-12-07 17:41:29\",\n      \"state\": \"confirmed\"\n    }\n  ],\n  \"selected_pathway\": {\n    \"path_id\": 1,\n    \"name\": \"Web Development\"\n  },\n  \"progress\": {\n    \"roadmap_id\": 1,\n    \"path_id\": 1,\n    \"total_activities\": 1,\n    \"completed_activities\": 1,\n    \"progress_percent\": 100,\n    \"next_activity\": null,\n    \"suggested_project\": null\n  }\n}"
+                }
+            ]
+        },
+        {
+            "name": "Dashboard Progress",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/dashboard/progress"
+            },
+            "response": [
+                {
+                    "name": "No current roadmap",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/progress"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"progress\": null\n}"
+                },
+                {
+                    "name": "Before completion",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/progress"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"progress\": {\n    \"roadmap_id\": 1,\n    \"path_id\": 1,\n    \"total_activities\": 1,\n    \"completed_activities\": 0,\n    \"progress_percent\": 0,\n    \"next_activity\": {\n      \"item_id\": 1,\n      \"skill_id\": 1,\n      \"title\": \"React\",\n      \"order\": 1,\n      \"status\": \"pending\"\n    },\n    \"suggested_project\": {\n      \"title\": \"Build a Reusable Profile Card\",\n      \"description\": \"Create a reusable profile card using JSX, components, and props.\",\n      \"requiredConcepts\": [\n        \"JSX\",\n        \"Components\",\n        \"Props\"\n      ]\n    }\n  }\n}"
+                },
+                {
+                    "name": "After completion",
+                    "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/progress"
+                    },
+                    "status": "OK",
+                    "code": 200,
+                    "_postman_previewlanguage": "json",
+                    "header": [
+                        {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }
+                    ],
+                    "body": "{\n  \"progress\": {\n    \"roadmap_id\": 1,\n    \"path_id\": 1,\n    \"total_activities\": 1,\n    \"completed_activities\": 1,\n    \"progress_percent\": 100,\n    \"next_activity\": null,\n    \"suggested_project\": null\n  }\n}"
+                }
+            ]
+        },
+        {
+            "name": "Authentication errors",
+            "item": [
+                {
+                    "name": "Summary without token",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/summary",
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Unauthorized",
+                            "originalRequest": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": "{{base_url}}/api/dashboard/summary",
+                                "auth": {
+                                    "type": "noauth"
+                                }
+                            },
+                            "status": "Unauthorized",
+                            "code": 401,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "Progress with invalid token",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{base_url}}/api/dashboard/progress",
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "invalid-token",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Unauthorized",
+                            "originalRequest": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "url": "{{base_url}}/api/dashboard/progress",
+                                "auth": {
+                                    "type": "bearer",
+                                    "bearer": [
+                                        {
+                                            "key": "token",
+                                            "value": "invalid-token",
+                                            "type": "string"
+                                        }
+                                    ]
+                                }
+                            },
+                            "status": "Unauthorized",
+                            "code": 401,
+                            "_postman_previewlanguage": "json",
+                            "header": [
+                                {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                }
+                            ],
+                            "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

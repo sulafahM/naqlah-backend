@@ -2,10 +2,30 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 class RoadmapProgress
 {
+    /**
+     * @param  Collection<int, stdClass>  $items  Items ordered by order_index.
+     * @return array{total_activities: int, completed_activities: int, progress_percent: int, next_item: ?stdClass}
+     */
+    public function snapshot(Collection $items, int $carriedCount): array
+    {
+        $pending = $items->where('status', '!=', 'completed');
+        $total = $items->count() + $carriedCount;
+        $completed = $total - $pending->count();
+
+        return [
+            'total_activities' => $total,
+            'completed_activities' => $completed,
+            'progress_percent' => $total > 0 ? (int) round(100 * $completed / $total) : 100,
+            'next_item' => $pending->first(),
+        ];
+    }
+
     /** Called by the backend after project analysis. Concepts must come from that analysis.
      * @param  list<string>  $demonstratedConcepts
      */
