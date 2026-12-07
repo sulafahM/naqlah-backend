@@ -1,0 +1,209 @@
+{
+    "info": {
+        "name": "Naqlah Sprint 3 Roadmaps",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://127.0.0.1:8000"
+        },
+        {
+            "key": "path_id",
+            "value": ""
+        },
+        {
+            "key": "item_id",
+            "value": ""
+        },
+        {
+            "key": "work_id",
+            "value": ""
+        },
+        {
+            "key": "token",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "١. توليد الخطة",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/api/roadmaps/generate",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "roadmaps", "generate"]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"path_id\": {{path_id}}\n}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Expected status\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "٢. قراءة الخطة وحفظ النشاط التالي",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/api/roadmaps/current",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "roadmaps", "current"]
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Expected status\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                            "const r = pm.response.json().roadmap;",
+                            "pm.collectionVariables.set(\"item_id\", r.next_item_id ?? \"\");",
+                            "pm.test(\"Progress range\", () => pm.expect(r.progress_percent).to.be.within(0,100));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "٣. تقييم المشروع المحفوظ",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/api/roadmap-items/{{item_id}}/complete",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "roadmap-items", "{{item_id}}", "complete"]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"work_id\": {{work_id}}\n}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Expected status\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                            "pm.test(\"Server completion verdict\", () => pm.expect(pm.response.json().completed).to.be.a(\"boolean\"));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "٤. تكييف الخطة",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/api/roadmaps/adapt",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "roadmaps", "adapt"]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"path_id\": {{path_id}}\n}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Expected status\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "٥. التحقق بعد إعادة التحميل",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/api/roadmaps/current",
+                    "host": ["{{base_url}}"],
+                    "path": ["api", "roadmaps", "current"]
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Expected status\", () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                            "pm.test(\"Completion history returned\", () => pm.expect(pm.response.json().roadmap.completedActivities).to.be.an(\"array\"));"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -5,6 +5,7 @@ use App\Http\Controllers\CareerController;
 use App\Http\Controllers\InterestAnswerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\RoadmapController;
 use App\Http\Controllers\SkillExtractionController;
 use App\Http\Controllers\StudentSkillController;
 use Illuminate\Http\Request;
@@ -40,6 +41,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/projects/{id}', [ProjectController::class, 'show']);
     Route::patch('/projects/{id}', [ProjectController::class, 'update']);
     Route::delete('/projects/{id}', [ProjectController::class, 'destroy']);
+
+    Route::post('/roadmaps/generate', [RoadmapController::class, 'generate']);
+    Route::post('/roadmaps/adapt', [RoadmapController::class, 'adapt']);
+    Route::get('/roadmaps/current', [RoadmapController::class, 'current']);
+    Route::post('/roadmap-items/{item}/complete', [RoadmapController::class, 'complete'])->whereNumber('item');
 
     Route::get('/career-paths', [CareerController::class, 'index']);
     Route::get('/career-paths/{pathId}', [CareerController::class, 'show'])->whereNumber('pathId');

@@ -1,0 +1,25 @@
+{
+    "mainSkills": [
+        {
+            "title": "React",
+            "order": 1,
+            "concepts": [
+                { "conceptName": "JSX", "order": 1 },
+                { "conceptName": "Components", "order": 2 },
+                { "conceptName": "Props", "order": 3 }
+            ],
+            "resources": [
+                {
+                    "title": "React Documentation",
+                    "resourceType": "documentation",
+                    "url": "https://react.dev/learn"
+                }
+            ],
+            "suggestedProject": {
+                "title": "Build a Reusable Profile Card",
+                "description": "Create a reusable profile card using JSX, components, and props.",
+                "requiredConcepts": ["JSX", "Components", "Props"]
+            }
+        }
+    ]
+}
