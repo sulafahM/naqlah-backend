@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 class RoadmapController extends Controller
 {
+    public function __construct(private RoadmapProgress $progress) {}
+
     public function generate(Request $request, RoadmapGenerator $service, RoadmapOutputValidator $validator): JsonResponse
     {
         $path = (int) $request->validate(['path_id' => 'required|integer|exists:career_paths,path_id'])['path_id'];
@@ -169,13 +171,14 @@ class RoadmapController extends Controller
 
     private function read(\stdClass $roadmap, int $status = 200): JsonResponse
     {
-        $roadmap->mainSkills = DB::table('roadmap_items')->where('roadmap_id', $roadmap->roadmap_id)
-            ->orderBy('order_index')->get()->map(fn ($row) => [
-                'item_id' => $row->item_id, 'skill_id' => $row->skill_id,
-                'title' => $row->title, 'order' => $row->order_index, 'status' => $row->status,
-                'resource_url' => $row->resource_url,
-                ...json_decode($row->learning_content ?? '{}', true, flags: JSON_THROW_ON_ERROR),
-            ]);
+        $items = DB::table('roadmap_items')->where('roadmap_id', $roadmap->roadmap_id)
+            ->orderBy('order_index')->get();
+        $roadmap->mainSkills = $items->map(fn ($row) => [
+            'item_id' => $row->item_id, 'skill_id' => $row->skill_id,
+            'title' => $row->title, 'order' => $row->order_index, 'status' => $row->status,
+            'resource_url' => $row->resource_url,
+            ...json_decode($row->learning_content ?? '{}', true, flags: JSON_THROW_ON_ERROR),
+        ]);
 
         $roadmap->completedActivities = $this->completed($roadmap->user_id)->map(fn ($item) => [
             'item_id' => $item->item_id, 'skill_id' => $item->skill_id, 'path_id' => $item->path_id,
@@ -183,11 +186,10 @@ class RoadmapController extends Controller
             ...json_decode($item->learning_content ?? '{}', true, flags: JSON_THROW_ON_ERROR),
         ]);
 
-        $pending = $roadmap->mainSkills->where('status', '!=', 'completed');
-        $count = $roadmap->mainSkills->count() + count(json_decode($roadmap->carried_items ?? '[]', true));
-        $roadmap->progress_percent = $count ? round(100 * ($count - $pending->count()) / $count) : 100;
-        $roadmap->next_item_id = $pending->first()['item_id'] ?? null;
         $roadmap->carried_items = json_decode($roadmap->carried_items ?? '[]', true);
+        $progress = $this->progress->snapshot($items, count($roadmap->carried_items));
+        $roadmap->progress_percent = $progress['progress_percent'];
+        $roadmap->next_item_id = $progress['next_item']->item_id ?? null;
 
         return response()->json(['roadmap' => $roadmap], $status);
     }
