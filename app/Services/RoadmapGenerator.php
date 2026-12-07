@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use SplFileObject;
 
 class RoadmapGenerator
@@ -98,7 +99,14 @@ class RoadmapGenerator
         } catch (ConnectionException) {
             abort(503, 'Roadmap provider unavailable. Please retry.');
         }
-        abort_unless($response->successful(), 502, 'Roadmap provider returned an error.');
+        if (! $response->successful()) {
+            $status = $response->json('error.status');
+            Log::warning('Gemini request failed', [
+                'http_status' => $response->status(),
+                'provider_status' => is_string($status) && preg_match('/^[A-Z_]{1,64}$/D', $status) ? $status : null,
+            ]);
+            abort(502, 'Roadmap provider returned an error.');
+        }
         $json = $response->json('candidates.0.content.parts.0.text');
         abort_unless(is_string($json), 502, 'Roadmap provider returned no content.');
 
