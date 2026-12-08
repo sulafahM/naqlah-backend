@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -99,24 +100,45 @@ class RoadmapGenerator
             $phpLimit = 60;
         }
         $timeout = $phpLimit > 0 ? max(1, min(45, $phpLimit - 10)) : 45;
-        try {
-            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout($timeout)->connectTimeout(5)
-                ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent', [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => array_filter(['responseMimeType' => 'application/json', 'responseJsonSchema' => $schema]),
-                ]);
-        } catch (ConnectionException) {
-            Log::warning('Gemini connection failed or timed out', ['timeout_seconds' => $timeout]);
-            abort(503, 'Roadmap provider unavailable. Please retry.');
-        }
-        if (! $response->successful()) {
+        $fallback = trim((string) config('services.gemini.fallback_model'));
+        $models = $fallback !== '' && $fallback !== $model ? [$model, $fallback] : [$model];
+        $deadline = microtime(true) + $timeout;
+        $payload = [
+            'contents' => [['parts' => [['text' => $prompt]]]],
+            'generationConfig' => array_filter(['responseMimeType' => 'application/json', 'responseJsonSchema' => $schema]),
+        ];
+        foreach ($models as $index => $attemptModel) {
+            $remaining = $deadline - microtime(true);
+            abort_if($remaining <= 0, 503, 'Roadmap provider unavailable. Please retry.');
+            $attemptTimeout = $remaining / (count($models) - $index);
+            try {
+                $response = Http::withHeaders(['x-goog-api-key' => $key])
+                    ->timeout($attemptTimeout)->connectTimeout(min(5, $attemptTimeout))
+                    ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($attemptModel).':generateContent', $payload);
+            } catch (ConnectionException) {
+                Log::warning('Gemini connection failed or timed out', ['model' => $attemptModel]);
+                if (isset($models[$index + 1])) {
+                    continue;
+                }
+                abort(503, 'Roadmap provider unavailable. Please retry.');
+            }
+            if ($response->successful()) {
+                return $this->responseText($response);
+            }
             $status = $response->json('error.status');
             Log::warning('Gemini request failed', [
-                'http_status' => $response->status(),
+                'model' => $attemptModel, 'http_status' => $response->status(),
                 'provider_status' => is_string($status) && preg_match('/^[A-Z_]{1,64}$/D', $status) ? $status : null,
             ]);
-            abort(502, 'Roadmap provider returned an error.');
+            if (! in_array($response->status(), [500, 502, 503, 504], true)) {
+                break;
+            }
         }
+        abort(502, 'Roadmap provider returned an error.');
+    }
+
+    private function responseText(Response $response): string
+    {
         $json = $response->json('candidates.0.content.parts.0.text');
         abort_unless(is_string($json), 502, 'Roadmap provider returned no content.');
 

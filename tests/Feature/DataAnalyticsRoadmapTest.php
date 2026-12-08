@@ -148,3 +148,31 @@ it('requires authentication and isolates another student’s project and roadmap
     $this->getJson('/api/roadmaps/current')->assertUnauthorized();
     $this->postJson('/api/roadmap-items/1/complete', ['work_id' => $work])->assertUnauthorized();
 });
+
+it('generates and saves a validated roadmap using the fallback after primary overload', function () {
+    config(['services.gemini.fallback_model' => 'backup']);
+    $names = array_keys($this->skills);
+    $template = json_decode(file_get_contents(base_path('tests/Fixtures/react-roadmap.json')), true)['mainSkills'][0];
+    $items = [];
+    foreach ($names as $i => $name) {
+        $items[] = array_merge($template, ['title' => $name, 'order' => $i + 1]);
+    }
+    Http::fake([
+        '*/models/test:generateContent' => Http::response(['error' => ['status' => 'UNAVAILABLE']], 503),
+        '*/models/backup:generateContent' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(['mainSkills' => $items])]]]]]]),
+    ]);
+    $saved = $this->postJson('/api/roadmaps/generate', ['path_id' => $this->path])->assertCreated()->json();
+    $this->getJson('/api/roadmaps/current')->assertExactJson($saved);
+    Http::assertSentCount(2);
+    $requests = Http::recorded();
+    expect($requests[0][0]->data())->toBe($requests[1][0]->data());
+    $this->assertDatabaseCount('roadmaps', 1);
+});
+
+it('stops on a non-transient provider error even with a backup configured', function () {
+    config(['services.gemini.fallback_model' => 'backup']);
+    Http::fake(['*' => Http::response([], 400)]);
+    $this->postJson('/api/roadmaps/generate', ['path_id' => $this->path])->assertStatus(502);
+    Http::assertSentCount(1);
+    $this->assertDatabaseCount('roadmaps', 0);
+});
