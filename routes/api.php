@@ -89,6 +89,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('confirmed',
             [StudentSkillController::class, 'confirmed']);
 
+        Route::post('confirmed', [StudentSkillController::class, 'addManual']);
+        Route::delete('confirmed/{skillId}', [StudentSkillController::class, 'removeConfirmed'])->whereNumber('skillId');
+
         Route::post('candidates/{candidateId}/confirm',
             [StudentSkillController::class, 'confirm'])
             ->whereNumber('candidateId');

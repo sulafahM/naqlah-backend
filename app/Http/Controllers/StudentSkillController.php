@@ -51,6 +51,20 @@ class StudentSkillController extends Controller
         ]);
     }
 
+    public function addManual(Request $request): JsonResponse
+    {
+        $data = $request->validate(['skill_name' => ['required', 'string', 'max:255']]);
+
+        return response()->json(['data' => $this->skills->addManual($request->user()->user_id, $data['skill_name'])]);
+    }
+
+    public function removeConfirmed(Request $request, string $skillId): JsonResponse
+    {
+        $this->skills->removeConfirmed($request->user()->user_id, $this->numericRouteId($skillId));
+
+        return response()->json(['success' => true]);
+    }
+
     public function confirm(
         Request $request,
         string $candidateId

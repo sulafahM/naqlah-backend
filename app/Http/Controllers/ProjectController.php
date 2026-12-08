@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SkillSource;
 use App\Models\PracticalWork;
+use App\Services\PythonSkillExtractor;
+use App\Services\StudentSkills;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
+    public function __construct(private readonly StudentSkills $skills, private readonly PythonSkillExtractor $extractor) {}
+
     // Create a new project
     public function store(Request $request): JsonResponse
     {
@@ -89,7 +94,21 @@ class ProjectController extends Controller
             ], 422);
         }
 
-        $project->update($validated);
+        DB::transaction(function () use ($project, $validated) {
+            $this->skills->lockStudent($project->user_id);
+            $project->refresh();
+            $project->fill($validated);
+            $refresh = $project->isDirty(['description', 'concepts']) && DB::table('candidate_skills')
+                ->where('user_id', $project->user_id)->where('source_type', 'practical_work')
+                ->where('source_id', $project->getKey())->exists();
+            $project->save();
+            if ($refresh) {
+                $text = trim($project->description."\n".implode("\n", $project->concepts ?? []));
+                abort_if(mb_strlen($text) > 100000, 422, 'The stored activity must contain up to 100,000 characters of text.');
+                $matches = $text === '' ? [] : $this->extractor->extract(SkillSource::PracticalWork, $text)['skills'];
+                $this->skills->store($project->user_id, SkillSource::PracticalWork, [], $matches, sourceId: $project->getKey());
+            }
+        });
 
         return response()->json([
             'success' => true,
@@ -107,9 +126,8 @@ class ProjectController extends Controller
         )->findOrFail($id);
 
         DB::transaction(function () use ($project) {
-            DB::table('practical_works')->where('work_id', $project->getKey())->lockForUpdate()->first();
-            DB::table('candidate_skills')->where('user_id', $project->user_id)
-                ->where('source_type', 'practical_work')->where('source_id', $project->getKey())->delete();
+            $this->skills->lockStudent($project->user_id);
+            $this->skills->removeWorkEvidence($project->user_id, $project->getKey());
             $project->delete();
         });
 

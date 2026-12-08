@@ -92,7 +92,9 @@ class StudentSkills
                     }
                 }
 
-                if ($refreshExistingSource) {
+                if ($refreshExistingSource && $source === SkillSource::PracticalWork) {
+                    $this->removeWorkEvidence($userId, $sourceId, $matchedSkillIds->all());
+                } elseif ($refreshExistingSource) {
                     DB::table('candidate_skills')
                         ->where('user_id', $userId)
                         ->where('source_type', $source->value)
@@ -184,7 +186,54 @@ class StudentSkills
         });
     }
 
-    private function lockStudent(int $userId): void
+    /** @param array<int, mixed> $retainedIds */
+    public function removeWorkEvidence(int $userId, int $workId, array $retainedIds = []): void
+    {
+        // Called inside a transaction holding the student lock.
+        $obsolete = DB::table('candidate_skills')->where('user_id', $userId)
+            ->where('source_type', SkillSource::PracticalWork->value)->where('source_id', $workId)
+            ->whereNotIn('skill_id', $retainedIds);
+        $lost = (clone $obsolete)->where('status', 'confirmed')->pluck('skill_id');
+        $obsolete->delete();
+
+        DB::table('student_skills')->where('user_id', $userId)->whereIn('skill_id', $lost)
+            ->where('manually_confirmed', false)
+            ->whereNotIn('skill_id', DB::table('candidate_skills')->select('skill_id')
+                ->where('user_id', $userId)->where('status', 'confirmed'))
+            ->delete();
+    }
+
+    public function addManual(int $userId, string $name): stdClass
+    {
+        return DB::transaction(function () use ($userId, $name): stdClass {
+            $this->lockStudent($userId);
+            $name = str($name)->squish()->lower()->toString();
+            abort_if($name === '', 422, 'Enter a skill name.');
+            $id = DB::table('skills')->whereRaw('lower(skill_name) = ?', [$name])->orderBy('skill_id')->value('skill_id')
+                ?? DB::table('skill_aliases')->whereRaw('lower(alias) = ?', [$name])->orderBy('skill_id')->value('skill_id');
+            if ($id === null) {
+                DB::table('skills')->insertOrIgnore(['skill_name' => $name, 'category' => 'Technical']);
+                $id = DB::table('skills')->where('skill_name', $name)->value('skill_id');
+            }
+            DB::table('student_skills')->upsert([
+                'user_id' => $userId, 'skill_id' => $id, 'manually_confirmed' => true, 'confirmed_at' => now(),
+            ], ['user_id', 'skill_id'], ['manually_confirmed']);
+
+            return $this->confirmed($userId)->firstOrFail('skill_id', $id);
+        });
+    }
+
+    public function removeConfirmed(int $userId, int $skillId): void
+    {
+        DB::transaction(function () use ($userId, $skillId) {
+            $this->lockStudent($userId);
+            DB::table('student_skills')->where('user_id', $userId)->where('skill_id', $skillId)->delete();
+            DB::table('candidate_skills')->where('user_id', $userId)->where('skill_id', $skillId)
+                ->where('status', 'confirmed')->update(['status' => 'pending']);
+        });
+    }
+
+    public function lockStudent(int $userId): void
     {
         $user = DB::table('users')->where('user_id', $userId);
         if (DB::connection()->getDriverName() === 'sqlite') {
