@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property list<string> $concepts
+ */
 class PracticalWork extends Model
 {
     protected $table = 'practical_works';
