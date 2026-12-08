@@ -87,7 +87,7 @@ test('course coverage only enters matching through confirmed practical evidence'
     $this->assertDatabaseCount('external_courses', 1)->assertDatabaseCount('student_skills', 1);
 });
 
-test('refreshing edited practical work replaces stale pending candidates and preserves decisions', function () {
+test('refreshing edited practical work removes obsolete pending and confirmed evidence', function () {
     Sanctum::actingAs(User::factory()->create());
     $response = $this->postJson('/api/skill-extraction/practical-work', [
         'work_type' => 'lab', 'title' => 'Database Lab', 'description' => 'Python and SQL',
@@ -100,8 +100,8 @@ test('refreshing edited practical work replaces stale pending candidates and pre
     $this->postJson('/api/skill-extraction/practical-work', ['source_id' => $sourceId])
         ->assertOk()->assertJsonCount(1, 'data.candidates')->assertJsonPath('data.candidates.0.skill_name', 'docker');
     $this->getJson('/api/student-skills')->assertJsonCount(1, 'data.extracted')->assertJsonPath('data.extracted.0.skill_name', 'docker')
-        ->assertJsonCount(1, 'data.confirmed')->assertJsonPath('data.confirmed.0.skill_name', 'python');
-    $this->assertDatabaseCount('candidate_skills', 2);
+        ->assertJsonCount(0, 'data.confirmed');
+    $this->assertDatabaseCount('candidate_skills', 1);
 });
 
 test('valid cv files flow through the real extractor and are saved privately', function (string $extension) {
