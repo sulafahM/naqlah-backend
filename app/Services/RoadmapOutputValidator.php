@@ -9,6 +9,34 @@ class RoadmapOutputValidator
 {
     public const RESOURCE_TYPES = ['video', 'article', 'documentation', 'course', 'youtube_playlist'];
 
+    /**
+     * @param  list<string>  $titles
+     * @return array<string, mixed>
+     */
+    public function responseSchema(array $titles): array
+    {
+        $text = ['type' => 'string'];
+        $order = ['type' => 'integer'];
+        $object = static fn (array $properties): array => [
+            'type' => 'object', 'properties' => $properties,
+            'required' => array_keys($properties), 'additionalProperties' => false,
+        ];
+        $list = static fn (array $items): array => ['type' => 'array', 'items' => $items, 'minItems' => 1];
+        $skill = $object([
+            'title' => $text + ['enum' => $titles],
+            'order' => $order,
+            'concepts' => $list($object(['conceptName' => $text, 'order' => $order])),
+            'resources' => $list($object([
+                'title' => $text, 'resourceType' => $text + ['enum' => self::RESOURCE_TYPES], 'url' => $text,
+            ])) + ['maxItems' => 1],
+            'suggestedProject' => $object([
+                'title' => $text, 'description' => $text, 'requiredConcepts' => $list($text),
+            ]),
+        ]);
+
+        return $object(['mainSkills' => ['type' => 'array', 'items' => $skill, 'minItems' => count($titles), 'maxItems' => count($titles)]]);
+    }
+
     /** @param list<string> $orderedSkillNames Missing skills in Naqlah's prerequisite order. */
     public function validate(string $json, array $orderedSkillNames): stdClass
     {

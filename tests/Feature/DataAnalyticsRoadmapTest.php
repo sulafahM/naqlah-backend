@@ -41,6 +41,7 @@ it('saves the ordered pilot roadmap and reuses it on retry', function (bool $per
     expect(array_column($saved['roadmap']['mainSkills'], 'title'))->toBe($names);
     $this->getJson('/api/roadmaps/current')->assertExactJson($saved);
     $this->postJson('/api/roadmaps/generate', ['path_id' => $this->path])->assertOk()->assertExactJson($saved);
+    Http::assertSent(fn ($request) => $request['generationConfig']['responseJsonSchema']['properties']['mainSkills']['items']['properties']['title']['enum'] === $names);
     Http::assertSentCount(1);
 })->with([false, true]);
 

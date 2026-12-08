@@ -74,18 +74,21 @@ class RoadmapGenerator
             .'"resources":[{"title":"...","resourceType":"documentation","url":"https://..."}],'
             .'"suggestedProject":{"title":"...","description":"...","requiredConcepts":["..."]}}]}. '
             .'Supply exactly one relevant learning resource per skill, choosing from '
-            .implode(', ', RoadmapOutputValidator::RESOURCE_TYPES).'. Include every concept in the project. '
+            .implode(', ', RoadmapOutputValidator::RESOURCE_TYPES).'. Copy each conceptName verbatim into requiredConcepts exactly once, preserving case and punctuation. '
             .'Use sequential orders starting at 1. Do not invent market requirements or URLs. Inputs: '
             .json_encode($inputs, JSON_THROW_ON_ERROR);
-        $json = $this->requestJson($prompt);
+        $titles = array_column($inputs['targets'], 'title');
+        $json = $this->requestJson($prompt, $validator->responseSchema($titles));
         try {
-            return $validator->validate($json, array_column($inputs['targets'], 'title'));
-        } catch (\JsonException|\UnexpectedValueException) {
+            return $validator->validate($json, $titles);
+        } catch (\JsonException|\UnexpectedValueException $error) {
+            Log::warning('Generated roadmap failed validation.', ['rule' => $error->getMessage()]);
             abort(502, 'Generated roadmap failed validation.');
         }
     }
 
-    public function requestJson(string $prompt): string
+    /** @param array<string, mixed>|null $schema */
+    public function requestJson(string $prompt, ?array $schema = null): string
     {
         $key = config('services.gemini.key');
         $model = config('services.gemini.model');
@@ -100,7 +103,7 @@ class RoadmapGenerator
             $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout($timeout)->connectTimeout(5)
                 ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($model).':generateContent', [
                     'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => ['responseMimeType' => 'application/json'],
+                    'generationConfig' => array_filter(['responseMimeType' => 'application/json', 'responseJsonSchema' => $schema]),
                 ]);
         } catch (ConnectionException) {
             Log::warning('Gemini connection failed or timed out', ['timeout_seconds' => $timeout]);
