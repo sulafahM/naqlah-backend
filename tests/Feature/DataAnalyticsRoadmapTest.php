@@ -10,6 +10,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 
+function providerSkills(array $items): array
+{
+    $content = [];
+    foreach (array_reverse($items) as $item) {
+        $title = $item['title'];
+        unset($item['title'], $item['order']);
+        $content[$title] = $item;
+    }
+
+    return $content;
+}
+
 beforeEach(function () {
     config(['services.gemini.key' => 'test', 'services.gemini.model' => 'test']);
     Http::preventStrayRequests();
@@ -35,13 +47,13 @@ it('saves the ordered pilot roadmap and reuses it on retry', function (bool $per
     foreach ($names as $i => $name) {
         $items[] = array_merge($template, ['title' => $name, 'order' => $i + 1]);
     }
-    Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(['mainSkills' => $items])]]]]]])]);
+    Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(providerSkills($items))]]]]]])]);
     $saved = $this->postJson('/api/roadmaps/generate', ['path_id' => $this->path])->assertCreated()
         ->assertJsonPath('roadmap.roadmap_type', $personalized ? 'personalized' : 'foundational')->json();
     expect(array_column($saved['roadmap']['mainSkills'], 'title'))->toBe($names);
     $this->getJson('/api/roadmaps/current')->assertExactJson($saved);
     $this->postJson('/api/roadmaps/generate', ['path_id' => $this->path])->assertOk()->assertExactJson($saved);
-    Http::assertSent(fn ($request) => $request['generationConfig']['responseJsonSchema']['properties']['mainSkills']['items']['properties']['title']['enum'] === $names);
+    Http::assertSent(fn ($request) => $request['generationConfig']['responseJsonSchema']['required'] === $names);
     Http::assertSentCount(1);
 })->with([false, true]);
 
@@ -68,7 +80,7 @@ it('keeps the original completed SQL project after failed and successful adaptat
                 'suggestedProject' => ['title' => 'Intro to '.strtoupper($name), 'description' => 'Practice the basics.', 'requiredConcepts' => ['Basics']]];
         }
 
-        return ['candidates' => [['content' => ['parts' => [['text' => json_encode(['mainSkills' => $items])]]]]]];
+        return ['candidates' => [['content' => ['parts' => [['text' => json_encode(providerSkills($items))]]]]]];
     };
     $names = array_keys($this->skills);
     Http::fakeSequence()->push($payload($names))->pushStatus(503)->push($payload(array_slice($names, 2)));
@@ -112,7 +124,7 @@ it('analyzes owned submitted work, retries missing evidence and preserves histor
                 'suggestedProject' => ['title' => 'Sample project', 'description' => 'Implement a filter', 'requiredConcepts' => ['Filtering']]];
         }
 
-        return ['mainSkills' => $rows];
+        return providerSkills($rows);
     };
     $reply = fn ($result) => ['candidates' => [['content' => ['parts' => [['text' => json_encode($result)]]]]]];
     Http::fakeSequence()->push($reply($plan($this->path)))->push($reply(['evidence' => []]))
@@ -159,7 +171,7 @@ it('generates and saves a validated roadmap using the fallback after primary ove
     }
     Http::fake([
         '*/models/test:generateContent' => Http::response(['error' => ['status' => 'UNAVAILABLE']], 503),
-        '*/models/backup:generateContent' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(['mainSkills' => $items])]]]]]]),
+        '*/models/backup:generateContent' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode(providerSkills($items))]]]]]]),
     ]);
     $saved = $this->postJson('/api/roadmaps/generate', ['path_id' => $this->path])->assertCreated()->json();
     $this->getJson('/api/roadmaps/current')->assertExactJson($saved);
@@ -175,4 +187,44 @@ it('stops on a non-transient provider error even with a backup configured', func
     $this->postJson('/api/roadmaps/generate', ['path_id' => $this->path])->assertStatus(502);
     Http::assertSentCount(1);
     $this->assertDatabaseCount('roadmaps', 0);
+});
+
+it('adapts Web v2 to Mobile while keeping HTML in dashboard history', function () {
+    $web = DB::table('career_paths')->insertGetId(['name' => 'Web Development'], 'path_id');
+    $mobile = DB::table('career_paths')->insertGetId(['name' => 'Mobile Application Development'], 'path_id');
+    foreach (['Cybersecurity', 'Network Engineering', 'AI & Machine Learning'] as $name) {
+        DB::table('career_paths')->insert(['name' => $name]);
+    }
+    $this->seed(CareerSkillProfileSeeder::class);
+    $this->seed(RoadmapSkillSeeder::class);
+    $user = $this->user->getKey();
+    $original = DB::table('roadmaps')->insertGetId(['user_id' => $user, 'path_id' => $web,
+        'roadmap_type' => 'foundational', 'status' => 'old'], 'roadmap_id');
+    $html = DB::table('roadmap_items')->insertGetId(['roadmap_id' => $original,
+        'skill_id' => DB::table('skills')->where('skill_name', 'html')->value('skill_id'),
+        'title' => 'html', 'order_index' => 1, 'status' => 'completed'], 'item_id');
+    $webV2 = DB::table('roadmaps')->insertGetId(['user_id' => $user, 'path_id' => $web,
+        'roadmap_type' => 'personalized', 'version_no' => 2, 'carried_items' => json_encode([$html])], 'roadmap_id');
+    $this->postJson('/api/student-skills/confirmed', ['skill_name' => 'responsive design'])->assertOk();
+    $this->putJson('/api/career-selection', ['path_id' => $mobile])->assertOk();
+    $this->getJson('/api/dashboard/summary')->assertJsonPath('state', 'chosen')->assertJsonPath('progress', null)
+        ->assertJsonPath('completedActivities.0.item_id', $html);
+    $titles = array_column(app(RoadmapGenerator::class)->inputs($mobile, $user)['targets'], 'title');
+    $template = json_decode(file_get_contents(base_path('tests/Fixtures/react-roadmap.json')), true)['mainSkills'][0];
+    $skills = providerSkills(array_map(fn ($title) => array_merge($template, ['title' => $title]), $titles));
+    $reply = fn ($content) => ['candidates' => [['content' => ['parts' => [['text' => json_encode($content)]]]]]];
+    $missing = $skills;
+    array_pop($missing);
+    Http::fakeSequence()->push($reply($missing))->push($reply($skills));
+    $this->postJson('/api/roadmaps/adapt', ['path_id' => $mobile])->assertStatus(502);
+    $this->getJson('/api/roadmaps/current')->assertJsonPath('roadmap.roadmap_id', $webV2);
+    $plan = $this->postJson('/api/roadmaps/adapt', ['path_id' => $mobile])->assertCreated()
+        ->assertJsonPath('roadmap.path_id', $mobile)->assertJsonPath('roadmap.version_no', 3)
+        ->assertJsonPath('roadmap.progress_percent', 0)->json('roadmap');
+    expect(array_column($plan['mainSkills'], 'title'))->toBe($titles);
+    $this->getJson('/api/dashboard/summary')->assertJsonPath('state', 'active')
+        ->assertJsonPath('completedActivities', $plan['completedActivities'])
+        ->assertJsonPath('completedActivities.0.item_id', $html);
+    Sanctum::actingAs(User::factory()->create());
+    $this->getJson('/api/dashboard/summary')->assertJsonPath('completedActivities', []);
 });

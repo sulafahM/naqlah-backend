@@ -69,11 +69,8 @@ class RoadmapGenerator
     public function generate(array $inputs, RoadmapOutputValidator $validator): \stdClass
     {
         $prompt = 'Build a pathway-specific learning roadmap for a final-year computing student. '
-            .'Use only the supplied targets in order, copy their titles exactly, and use their objectives and prerequisites. '
-            .'For the foundational mode introduce beginner concepts first. Use this JSON structure: '
-            .'{"mainSkills":[{"title":"...","order":1,"concepts":[{"conceptName":"...","order":1}],'
-            .'"resources":[{"title":"...","resourceType":"documentation","url":"https://..."}],'
-            .'"suggestedProject":{"title":"...","description":"...","requiredConcepts":["..."]}}]}. '
+            .'Return one JSON object keyed by the exact title of each target. For each key write the concepts, resource and suggested project for that skill. '
+            .'Use the supplied objectives and prerequisites. In foundational mode introduce beginner concepts first. '
             .'Supply exactly one relevant learning resource per skill, choosing from '
             .implode(', ', RoadmapOutputValidator::RESOURCE_TYPES).'. Copy each conceptName verbatim into requiredConcepts exactly once, preserving case and punctuation. '
             .'Use sequential orders starting at 1. Do not invent market requirements or URLs. Inputs: '
@@ -81,9 +78,9 @@ class RoadmapGenerator
         $titles = array_column($inputs['targets'], 'title');
         $json = $this->requestJson($prompt, $validator->responseSchema($titles));
         try {
-            return $validator->validate($json, $titles);
+            return $validator->fromProvider($json, $titles);
         } catch (\JsonException|\UnexpectedValueException $error) {
-            Log::warning('Generated roadmap failed validation.', ['rule' => $error->getMessage()]);
+            Log::warning('Generated roadmap failed validation.', ['pathway' => $inputs['pathway'], 'rule' => $error->getMessage()]);
             abort(502, 'Generated roadmap failed validation.');
         }
     }

@@ -8,6 +8,24 @@ use stdClass;
 
 class RoadmapProgress
 {
+    /** @return Collection<int,stdClass> */
+    public function completed(int $user): Collection
+    {
+        return DB::table('roadmap_items as i')->join('roadmaps as r', 'i.roadmap_id', '=', 'r.roadmap_id')
+            ->where('r.user_id', $user)->where('i.status', 'completed')->orderBy('i.item_id')
+            ->get(['i.*', 'r.path_id']);
+    }
+
+    /** @return Collection<int, non-empty-array<array-key, mixed>> */
+    public function completedActivities(int $user): Collection
+    {
+        return $this->completed($user)->map(fn ($item) => [
+            'item_id' => $item->item_id, 'skill_id' => $item->skill_id, 'path_id' => $item->path_id,
+            'roadmap_id' => $item->roadmap_id, 'title' => $item->title, 'status' => $item->status,
+            ...json_decode($item->learning_content ?? '{}', true, flags: JSON_THROW_ON_ERROR),
+        ]);
+    }
+
     /**
      * @param  Collection<int, stdClass>  $items  Items ordered by order_index.
      * @return array{total_activities: int, completed_activities: int, progress_percent: int, next_item: ?stdClass}

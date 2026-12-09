@@ -39,6 +39,7 @@ class DashboardController extends Controller
             'confirmed_skills' => $skills,
             'selected_pathway' => $path,
             'progress' => $progress,
+            'completedActivities' => $this->roadmapProgress->completedActivities($userId),
         ])->header('Cache-Control', 'private, no-store');
     }
 

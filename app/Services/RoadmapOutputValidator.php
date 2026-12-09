@@ -23,8 +23,6 @@ class RoadmapOutputValidator
         ];
         $list = static fn (array $items): array => ['type' => 'array', 'items' => $items, 'minItems' => 1];
         $skill = $object([
-            'title' => $text + ['enum' => $titles],
-            'order' => $order,
             'concepts' => $list($object(['conceptName' => $text, 'order' => $order])),
             'resources' => $list($object([
                 'title' => $text, 'resourceType' => $text + ['enum' => self::RESOURCE_TYPES], 'url' => $text,
@@ -34,7 +32,24 @@ class RoadmapOutputValidator
             ]),
         ]);
 
-        return $object(['mainSkills' => ['type' => 'array', 'items' => $skill, 'minItems' => count($titles), 'maxItems' => count($titles)]]);
+        return $object(array_fill_keys($titles, ['$ref' => '#/$defs/skill'])) + ['$defs' => ['skill' => $skill]];
+    }
+
+    /** @param list<string> $titles */
+    public function fromProvider(string $json, array $titles): stdClass
+    {
+        $byTitle = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+        $this->fields($byTitle, $titles);
+        $skills = [];
+        foreach ($titles as $index => $title) {
+            $skill = $byTitle->{$title};
+            $this->fields($skill, ['concepts', 'resources', 'suggestedProject']);
+            $skill->title = $title;
+            $skill->order = $index + 1;
+            $skills[] = $skill;
+        }
+
+        return $this->validate(json_encode(['mainSkills' => $skills], JSON_THROW_ON_ERROR), $titles);
     }
 
     /** @param list<string> $orderedSkillNames Missing skills in Naqlah's prerequisite order. */
