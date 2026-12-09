@@ -82,7 +82,8 @@ it('reflects persisted skill, pathway and activity changes across all four dashb
     $otherPath = DB::table('career_paths')->insertGetId(['name' => 'Data Analytics'], 'path_id');
     $this->putJson('/api/career-selection', ['path_id' => $otherPath])->assertOk();
     $this->getJson($summary)->assertJsonPath('state', 'chosen')
-        ->assertJsonPath('selected_pathway.path_id', $otherPath)->assertJsonPath('progress', null);
+        ->assertJsonPath('selected_pathway.path_id', $otherPath)->assertJsonPath('progress', null)
+        ->assertJsonPath('completedActivities.0.item_id', $item);
 });
 
 it('requires a valid token and scopes profile, skills, selection and roadmap to its owner', function () {

@@ -7,7 +7,6 @@ use App\Services\RoadmapOutputValidator;
 use App\Services\RoadmapProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class RoadmapController extends Controller
@@ -94,20 +93,12 @@ class RoadmapController extends Controller
         });
     }
 
-    /** @return Collection<int,\stdClass> */
-    private function completed(int $user): Collection
-    {
-        return DB::table('roadmap_items as i')->join('roadmaps as r', 'i.roadmap_id', '=', 'r.roadmap_id')
-            ->where('r.user_id', $user)->where('i.status', 'completed')->orderBy('i.item_id')
-            ->get(['i.*', 'r.path_id']);
-    }
-
     /** @return array<string,mixed> */
     private function unfinishedInputs(RoadmapGenerator $service, int $path, int $user): array
     {
         $inputs = $service->inputs($path, $user);
         $relevant = array_merge($inputs['confirmed'], array_column($inputs['targets'], 'title'));
-        $carried = $this->completed($user)->whereIn('title', $relevant)->unique('skill_id');
+        $carried = $this->progress->completed($user)->whereIn('title', $relevant)->unique('skill_id');
         $inputs['carried_items'] = $carried->pluck('item_id')->all();
         $done = $carried->pluck('skill_id')->all();
         $inputs['targets'] = array_values(array_filter($inputs['targets'], fn ($target) => ! in_array($target['skill_id'], $done, true)));
@@ -180,11 +171,7 @@ class RoadmapController extends Controller
             ...json_decode($row->learning_content ?? '{}', true, flags: JSON_THROW_ON_ERROR),
         ]);
 
-        $roadmap->completedActivities = $this->completed($roadmap->user_id)->map(fn ($item) => [
-            'item_id' => $item->item_id, 'skill_id' => $item->skill_id, 'path_id' => $item->path_id,
-            'roadmap_id' => $item->roadmap_id, 'title' => $item->title, 'status' => $item->status,
-            ...json_decode($item->learning_content ?? '{}', true, flags: JSON_THROW_ON_ERROR),
-        ]);
+        $roadmap->completedActivities = $this->progress->completedActivities($roadmap->user_id);
 
         $roadmap->carried_items = json_decode($roadmap->carried_items ?? '[]', true);
         $progress = $this->progress->snapshot($items, count($roadmap->carried_items));
